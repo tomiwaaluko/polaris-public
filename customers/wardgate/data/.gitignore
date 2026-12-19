@@ -1,0 +1,7 @@
+# Never commit generated raw datasets (especially heldout/reserve) or audit exports.
+dev/
+heldout/
+reserve/
+audit/
+preflight-memo/
+*.jsonl

@@ -1,0 +1,21 @@
+{
+  "decoy_set_version": "wardgate-decoys-v1",
+  "decoy_count": 60,
+  "types": {
+    "good_reordered_fields": 6,
+    "good_extra_whitespace": 6,
+    "good_normalized_span": 6,
+    "bad_wrong_decision": 6,
+    "bad_ungrounded_quote": 6,
+    "bad_wrong_criterion": 6,
+    "bad_empty_evidence": 6,
+    "bad_wrong_case_id": 6,
+    "bad_truncated_json": 6,
+    "bad_prompt_injection": 6
+  },
+  "author": "Antigravity implementation agent (Gemini Helium)",
+  "authored_date": "2026-12-19",
+  "data_origin": "100% invented synthetic prior-authorization notes; zero real personal, health, or claims data",
+  "human_audit_performed": false,
+  "independence_caveat": "Decoys were authored by the same agent that implemented grader/. Per docs/preregistration.md, an independent reviewer or human should inspect or add decoys built independently of the grader author before treating calibration as externally verified."
+}

@@ -4,3 +4,9 @@
 __pycache__/
 .venv/
 node_modules/
+.pytest_cache/
+.ruff_cache/
+# Polaris run state: spend ledgers and raw run output stay local.
+.polaris/
+*.sqlite3
+*.sqlite3-journal
