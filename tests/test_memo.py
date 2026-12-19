@@ -1,20 +1,18 @@
 import pytest
 
+from analysis.confirmatory import G4_WAIVED_LABEL
 from analysis.memo import decision, render
 
-
-def test_missing_audit_reports_no_recommendation_and_escapes_html():
-    summary = {"heldout_status": "NOT RUN", "reason": "Audit pending <reviewer>"}
-    markdown, page = render(summary)
-    assert "No recommendation" in markdown
-    assert "Audit pending &lt;reviewer&gt;" in page
-    assert "<reviewer>" not in page
+AMENDMENT_SHA = "d" * 40
 
 
-def test_passing_bound_with_an_event_does_not_override_decision():
-    summary = {
+def verified(commit):
+    return commit == AMENDMENT_SHA
+
+
+def all_conditions_hold(**gate):
+    return {
         "heldout_status": "COMPLETE",
-        "human_audit_passed": True,
         "stage_b_commit": "freeze-for-test",
         "primary_comparison": {
             "lift_interval_per_100": [5, 20],
@@ -26,7 +24,27 @@ def test_passing_bound_with_an_event_does_not_override_decision():
         "minimum_lift_per_100": 10,
         "standard_cost_per_1000": 45,
         "p95_seconds": 55,
+        **gate,
     }
+
+
+def waived(**overrides):
+    return {
+        "label_gate": "WAIVED", "human_audit_passed": False,
+        "label_status": G4_WAIVED_LABEL, "g4_waiver_commit": AMENDMENT_SHA, **overrides,
+    }
+
+
+def test_missing_audit_reports_no_recommendation_and_escapes_html():
+    summary = {"heldout_status": "NOT RUN", "reason": "Audit pending <reviewer>"}
+    markdown, page = render(summary)
+    assert "No recommendation" in markdown
+    assert "Audit pending &lt;reviewer&gt;" in page
+    assert "<reviewer>" not in page
+
+
+def test_passing_bound_with_an_event_does_not_override_decision():
+    summary = all_conditions_hold(human_audit_passed=True)
     assert decision(summary)[0] == "ALL CONDITIONS HOLD"
     summary["primary_comparison"]["false_approval_upper"] = 0.03
     summary["p95_seconds"] = 61
@@ -35,6 +53,72 @@ def test_passing_bound_with_an_event_does_not_override_decision():
     summary["human_audit_passed"] = False
     with pytest.raises(ValueError, match="independent human audit"):
         decision(summary)
+
+
+def test_passed_gate_needs_no_waiver_and_carries_no_waiver_label():
+    summary = all_conditions_hold(label_gate="PASSED", human_audit_passed=True)
+    outcome, recommendation, _ = decision(summary, verify_commit=lambda _: False)
+    assert outcome == "ALL CONDITIONS HOLD"
+    assert "did not pass a human audit" not in recommendation
+    markdown, page = render(summary, verify_commit=lambda _: False)
+    assert G4_WAIVED_LABEL not in markdown + page
+    assert "**Label gate (G4):** PASSED" in markdown
+
+
+def test_verified_waiver_allows_a_confirmatory_memo_with_the_exact_label():
+    summary = all_conditions_hold(**waived())
+    outcome, recommendation, _ = decision(summary, verify_commit=verified)
+    assert outcome == "ALL CONDITIONS HOLD"
+    assert recommendation.endswith("This rests on labels that did not pass a human audit.")
+    markdown, page = render(summary, verify_commit=verified)
+    assert f"> **{G4_WAIVED_LABEL}**" in markdown
+    assert f"<p><strong>{G4_WAIVED_LABEL}</strong></p>" in page
+    assert f"WAIVED, not passed (amendment {AMENDMENT_SHA})" in markdown
+    assert "PASSED" not in markdown
+
+
+def test_waiver_label_is_carried_when_the_pass_did_not_run():
+    summary = {"heldout_status": "NOT RUN", "reason": "Stage B not committed", **waived()}
+    markdown, page = render(summary, verify_commit=verified)
+    assert G4_WAIVED_LABEL in markdown
+    assert G4_WAIVED_LABEL in page
+
+
+@pytest.mark.parametrize("overrides", [
+    {"g4_waiver_commit": None},
+    {"g4_waiver_commit": "e" * 40},
+])
+def test_waiver_without_a_verified_amendment_commit_is_refused(overrides):
+    summary = all_conditions_hold(**waived(**overrides))
+    with pytest.raises(ValueError, match="verified amendment commit"):
+        decision(summary, verify_commit=verified)
+    summary = {"heldout_status": "NOT RUN", "reason": "pending", **waived(**overrides)}
+    with pytest.raises(ValueError, match="verified amendment commit"):
+        render(summary, verify_commit=verified)
+
+
+@pytest.mark.parametrize("overrides", [
+    {"human_audit_passed": True},
+    {"human_audit_passed": None},
+    {"label_status": "G4 waived"},
+    {"label_status": "human label audit passed (kappa 0.3375)"},
+])
+def test_waiver_never_marks_the_audit_passed_or_drops_the_label(overrides):
+    summary = all_conditions_hold(**waived(**overrides))
+    with pytest.raises(ValueError, match="failed audit and carry the exact waiver label"):
+        decision(summary, verify_commit=verified)
+
+
+def test_neither_passed_nor_waived_blocks_a_confirmatory_memo():
+    for gate in ({}, {"label_gate": "NOT MET", "human_audit_passed": False}):
+        with pytest.raises(ValueError, match="verified G4 waiver"):
+            decision(all_conditions_hold(**gate), verify_commit=verified)
+    for contradiction in (
+        {"label_gate": "PASSED", "human_audit_passed": False},
+        {"label_gate": "NOT MET", "human_audit_passed": True},
+    ):
+        with pytest.raises(ValueError, match="contradicts"):
+            decision(all_conditions_hold(**contradiction), verify_commit=verified)
 
 
 def test_partial_heldout_measurements_are_suppressed():

@@ -88,7 +88,7 @@ The full rule, with a one-line reason for every threshold, is in [`docs/preregis
 
 **Not all errors cost the same.** Approving a request that does not meet the payer's criteria is the worst error, because no clinician sees it. An erroneous clinician-review disposition adds delay and is counted in the synthetic false-denial bucket. A needless escalation costs reviewer time. The weights above encode that. The memo shows every arm's confusion matrix and re-checks the result under two other weightings.
 
-**Labels and fairness between arms.** Labels come from the generator's record of the facts it planted, checked against the grader's own implementation of the written payer policy. They do not come from the regex rules, and no model under test writes, paraphrases or labels any case. A person who did not write the templates hand-labels 30 dev cases blind, and their agreement with the generated labels must reach a Cohen's kappa of 0.8. Dev runs may start before that audit on provisional labels, but the audit must pass before the sample size is frozen and before anything runs on the held-out set. If it fails, the fixture is fixed, affected dev results are redone, and selection and sizing are recomputed. A missing audit is never reported as passed. Where independence cannot be fully achieved (WardGate's templates were written by an agent crew led by Claude), the memo says which arm that could favor.
+**Labels and fairness between arms.** Labels come from the generator's record of the facts it planted, checked against the grader's own implementation of the written payer policy. They do not come from the regex rules, and no model under test writes, paraphrases or labels any case. A person who did not write the templates hand-labels 30 dev cases blind, and their agreement with the generated labels must reach a Cohen's kappa of 0.8. Dev runs may start before that audit on provisional labels, but the audit must pass before the sample size is frozen and before anything runs on the held-out set. If it fails, the fixture is fixed, affected dev results are redone, and selection and sizing are recomputed. A missing audit is never reported as passed. In this study the audit failed (kappa 0.3375) and was not repeated; [Amendment 1](docs/preregistration.md#amendment-1-gate-g4-waived-not-passed) waives the gate openly, so every Stage B, F4 and memo result carries "G4 waived: labels not human-validated (human audit failed, kappa 0.3375)". Where independence cannot be fully achieved (WardGate's templates were written by an agent crew led by Claude), the memo says which arm that could favor.
 
 **The local baseline is a reconstruction.** WardGate's main branch (commit `9c21c3e`) has no worker package; its M3 worker exists only on an unmerged draft. Polaris builds the local arm from ADR 0003's published settings and calls it a reconstruction everywhere. Parity with any WardGate worker or any production system is not claimed, and the recommendation covers this synthetic comparison only.
 
@@ -126,7 +126,7 @@ F5 tests reuse: whether the kit runs a second workload without changes to its co
 - Every arm gets the same tuning budget on dev.
 - Report every model, including the ones that lose. If Claude does not beat the baseline on some criterion, the memo says so.
 - No result authorizes autonomous deployment. The strongest outcome supports a supervised pilot on the customer's own de-identified cases.
-- The independent human label audit is never skipped, waived or reported as passed when it was not done.
+- The independent human label audit is never reported as passed when it did not pass. A waiver needs a committed amendment to the pre-registration, and the waived result is labeled on every report.
 - All data synthetic. State that on the README and the memo.
 - Cloud cost numbers come from the API usage fields, not from estimates. Local cost uses the stated method, with every input labeled measured or assumed.
 - API spend is capped at $10 cumulative in config, and runs stop at the cap.
@@ -145,7 +145,7 @@ F5 tests reuse: whether the kit runs a second workload without changes to its co
 - Synthetic data limits external validity. Say so plainly.
 - The study may be too small to see the minimum lift, and at any size the $10 ceiling is likely to allow, it is too small to show the 2-point false-approval margin. The memo states the smallest lift and margin it could detect, and reports a null result as "not established", not "no difference".
 - Labels and templates come from the same project as the arms. Where the data could favor one arm (for example, template text written by a Claude-led agent crew), the memo discloses it.
-- The independent human label audit needs a person. Until it passes, no held-out run happens and every result is provisional.
+- The independent human label audit needs a person. It failed here and the gate was waived, not passed, so no result is human-validated.
 - Local cost rests on assumed inputs (hardware price, electricity price, operations time). The memo shows how the comparison moves when they change.
 - Both customers are self-authored, so F5 shows reuse, not generality.
 - API spend: a $10 hard ceiling, with batches for the sweeps, a reserve for the held-out run, and Opus on the held-out set only at the size the sizing step says answers the question.

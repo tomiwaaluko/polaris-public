@@ -2,7 +2,61 @@ from collections import Counter
 
 import pytest
 
-from analysis.confirmatory import CLASSES, choose_candidate, select_templates, verify_blind_audit
+from analysis.confirmatory import (
+    AMENDMENT_HEADING,
+    CLASSES,
+    G4_WAIVED_LABEL,
+    PREREG_V2_ID,
+    WAIVED_AUDIT,
+    choose_candidate,
+    label_gate,
+    select_templates,
+    verify_amendment_commit,
+    verify_blind_audit,
+)
+
+AMENDMENT_SHA = "d" * 40
+FAILED_AUDIT = {**WAIVED_AUDIT, "case_count": 30, "min_cases": 30, "threshold": 0.8}
+
+
+def committed_prereg(commit):
+    if commit != AMENDMENT_SHA:
+        raise OSError("unknown commit")
+    return f"- **Id:** `{PREREG_V2_ID}`\n\n{AMENDMENT_HEADING}\n\n**\"{G4_WAIVED_LABEL}\"**\n"
+
+
+def test_label_gate_passes_only_on_a_passing_audit():
+    passing = {"passed": True, "case_count": 30, "cohens_kappa": 0.85}
+    gate = label_gate(passing, AMENDMENT_SHA, read=committed_prereg)
+    assert gate["label_gate"] == "PASSED"
+    assert gate["human_audit_passed"] is True
+    assert "g4_waiver_commit" not in gate
+    assert label_gate({**passing, "cohens_kappa": 0.79})["label_gate"] == "NOT MET"
+
+
+def test_failed_audit_is_waived_only_with_a_verified_amendment_commit():
+    gate = label_gate(FAILED_AUDIT, AMENDMENT_SHA, read=committed_prereg)
+    assert gate == {
+        "label_gate": "WAIVED", "human_audit_passed": False,
+        "label_status": G4_WAIVED_LABEL, "g4_waiver_commit": AMENDMENT_SHA,
+    }
+    for commit in (None, "", AMENDMENT_SHA[:7], "e" * 40, AMENDMENT_SHA.upper()):
+        refused = label_gate(FAILED_AUDIT, commit, read=committed_prereg)
+        assert refused["label_gate"] == "NOT MET"
+        assert refused["human_audit_passed"] is False
+        assert refused["label_status"] != G4_WAIVED_LABEL
+
+
+def test_waiver_needs_the_amendment_text_and_the_audit_it_names():
+    assert not verify_amendment_commit(AMENDMENT_SHA, read=lambda _: f"{AMENDMENT_HEADING}\n")
+    other_audit = {**FAILED_AUDIT, "cohens_kappa": 0.5}
+    assert label_gate(other_audit, AMENDMENT_SHA, read=committed_prereg)["label_gate"] == "NOT MET"
+
+
+def test_missing_audit_is_neither_passed_nor_waived():
+    gate = label_gate(None, AMENDMENT_SHA, read=committed_prereg)
+    assert gate == {"label_gate": "NOT MET", "human_audit_passed": False,
+                    "label_status": "human label audit: not done"}
 
 
 def test_draw_keeps_rare_class_without_reading_case_labels():

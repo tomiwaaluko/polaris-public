@@ -6,8 +6,13 @@ import argparse
 import html
 import json
 import math
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+
+from analysis.confirmatory import G4_WAIVED_LABEL, verify_amendment_commit
+
+Verifier = Callable[[object], bool]
 
 
 def _finite(summary: dict[str, Any], key: str) -> float:
@@ -17,7 +22,29 @@ def _finite(summary: dict[str, Any], key: str) -> float:
     return float(value)
 
 
-def decision(summary: dict[str, Any]) -> tuple[str, str, list[str]]:
+def label_gate(summary: dict[str, Any], verify_commit: Verifier = verify_amendment_commit) -> str:
+    """Return PASSED, WAIVED or NOT MET, refusing any summary that misstates the audit."""
+    gate, passed = summary.get("label_gate"), summary.get("human_audit_passed")
+    if gate == "WAIVED":
+        if passed is not False or summary.get("label_status") != G4_WAIVED_LABEL:
+            raise ValueError("A G4 waiver must record the failed audit and carry the exact waiver label")
+        if not verify_commit(summary.get("g4_waiver_commit")):
+            raise ValueError("A G4 waiver requires its recorded and verified amendment commit")
+        return "WAIVED"
+    if gate not in (None, "PASSED", "NOT MET"):
+        raise ValueError(f"Unknown label gate {gate!r}")
+    if (gate == "PASSED" and passed is not True) or (gate == "NOT MET" and passed is True):
+        raise ValueError("The label gate contradicts the recorded human audit")
+    return "PASSED" if passed is True else "NOT MET"
+
+
+def decision(
+    summary: dict[str, Any], verify_commit: Verifier = verify_amendment_commit,
+) -> tuple[str, str, list[str]]:
+    return _decide(summary, label_gate(summary, verify_commit))
+
+
+def _decide(summary: dict[str, Any], gate: str) -> tuple[str, str, list[str]]:
     status = summary["heldout_status"]
     if status == "NOT RUN":
         return status, "No recommendation. Development results are development-only.", [summary["reason"]]
@@ -25,8 +52,11 @@ def decision(summary: dict[str, Any]) -> tuple[str, str, list[str]]:
         return status, "No recommendation. Repeat the invalid pass after correcting the cause.", [summary["reason"]]
     if status != "COMPLETE":
         raise ValueError(f"Unknown held-out status {status!r}")
-    if summary.get("human_audit_passed") is not True or not summary.get("stage_b_commit"):
-        raise ValueError("A confirmatory memo requires a passing independent human audit and Stage B commit")
+    if gate == "NOT MET" or not summary.get("stage_b_commit"):
+        raise ValueError(
+            "A confirmatory memo requires a passing independent human audit or a verified "
+            "G4 waiver, and a Stage B commit"
+        )
 
     pair = summary["primary_comparison"]
     lower, upper = pair["lift_interval_per_100"]
@@ -61,16 +91,26 @@ def decision(summary: dict[str, Any]) -> tuple[str, str, list[str]]:
         return "BACKSTOP FAILED", "Do not pilot. The lift may come with more false approvals than the margin allows.", misses
     if cost > 50 or p95 > 60:
         return "COST OR LATENCY FAILED", "Do not adopt at today's price or speed.", misses
-    return "ALL CONDITIONS HOLD", (
+    recommendation = (
         "The synthetic evidence supports a supervised pilot of the candidate under a new pre-registration."
-    ), misses
+    )
+    if gate == "WAIVED":
+        recommendation += " This rests on labels that did not pass a human audit."
+    return "ALL CONDITIONS HOLD", recommendation, misses
 
 
-def render(summary: dict[str, Any]) -> tuple[str, str]:
+def render(
+    summary: dict[str, Any], verify_commit: Verifier = verify_amendment_commit,
+) -> tuple[str, str]:
     title = "Polaris decision memo · Synthetic WardGate evaluation"
-    outcome, recommendation, notes = decision(summary)
+    gate = label_gate(summary, verify_commit)
+    outcome, recommendation, notes = _decide(summary, gate)
     complete = summary["heldout_status"] == "COMPLETE"
+    banner = G4_WAIVED_LABEL if gate == "WAIVED" else None
     details = {
+        "Label gate (G4)": (
+            f"WAIVED, not passed (amendment {summary['g4_waiver_commit']})" if gate == "WAIVED" else gate
+        ),
         "Stage A": summary.get("stage_a_commit"),
         "Stage B": summary.get("stage_b_commit"),
         "Fixture": summary.get("fixture_sha256"),
@@ -90,7 +130,8 @@ def render(summary: dict[str, Any]) -> tuple[str, str]:
         "This evidence cannot establish production parity or authorize autonomous deployment. "
         "Do not use the cloud option where the air gap or data-handling rules forbid it."
     )
-    markdown = [f"# {title}", "", f"## {outcome}", "", recommendation, ""]
+    markdown = [f"# {title}", "", *([f"> **{banner}**", ""] if banner else [])]
+    markdown.extend([f"## {outcome}", "", recommendation, ""])
     markdown.extend(f"- {item}" for item in notes)
     markdown.extend(["", "## Run record", ""])
     markdown.extend(f"- **{key}:** {value if value is not None else 'Pending'}" for key, value in details.items())
@@ -104,6 +145,7 @@ def render(summary: dict[str, Any]) -> tuple[str, str]:
     page = (
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         f"<title>{escape(title)}</title><main><h1>{escape(title)}</h1>"
+        f"{f'<p><strong>{escape(banner)}</strong></p>' if banner else ''}"
         f"<h2>{escape(outcome)}</h2><p>{escape(recommendation)}</p>"
         f"{f'<ul>{html_notes}</ul>' if html_notes else ''}"
         f"<h2>Run record</h2><dl>{html_details}</dl>"

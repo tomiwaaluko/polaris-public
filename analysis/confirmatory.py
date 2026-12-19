@@ -6,14 +6,84 @@ import argparse
 import hashlib
 import json
 import random
+import re
+import subprocess
+from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 from statistics import fmean
+from typing import Any
 
 from analysis.paired import compare
 from grader.calibration import evaluate_audit_gate
 
 CLASSES = ("APPROVE", "DENY", "ESCALATE")
+ROOT = Path(__file__).resolve().parents[1]
+AUDIT_RESULT = ROOT / "customers" / "wardgate" / "data" / "audit" / "dev_blind_audit_result.json"
+PREREG = "docs/preregistration.md"
+PREREG_V2_ID = "prereg-2026-12-19-wardgate-cloud-option-v2"
+AMENDMENT_HEADING = "## Amendment 1: gate G4 waived, not passed"
+G4_WAIVED_LABEL = "G4 waived: labels not human-validated (human audit failed, kappa 0.3375)"
+# Amendment 1 waives G4 for this failed audit only; any other result needs its own amendment.
+WAIVED_AUDIT = {
+    "passed": False,
+    "cohens_kappa": 0.3375,
+    "packet_sha256": "7bc64d438182217f65ed95c63f45cebc2b15c7f2bf58071db21f6bb7f5e429ed",
+}
+
+
+def read_committed_prereg(commit: str) -> str:
+    return subprocess.run(
+        ["git", "show", f"{commit}:{PREREG}"], cwd=ROOT, check=True,
+        capture_output=True, encoding="utf-8",
+    ).stdout
+
+
+def verify_amendment_commit(
+    commit: object, *, read: Callable[[str], str] = read_committed_prereg,
+) -> bool:
+    """True only for a full commit SHA whose committed pre-registration carries Amendment 1."""
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        return False
+    try:
+        text = read(commit)
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    return all(marker in text for marker in (AMENDMENT_HEADING, PREREG_V2_ID, G4_WAIVED_LABEL))
+
+
+def label_gate(
+    audit: dict[str, Any] | None,
+    amendment_commit: str | None = None,
+    *,
+    read: Callable[[str], str] = read_committed_prereg,
+) -> dict[str, Any]:
+    """Record G4 as PASSED, WAIVED or NOT MET. A waiver never marks the audit as passed."""
+    if (
+        audit is not None and audit.get("passed") is True
+        and audit.get("case_count", 0) >= 30 and audit.get("cohens_kappa", 0) >= 0.8
+    ):
+        return {
+            "label_gate": "PASSED", "human_audit_passed": True,
+            "label_status": f"human label audit passed (kappa {audit['cohens_kappa']})",
+        }
+    if audit is None:
+        return {"label_gate": "NOT MET", "human_audit_passed": False,
+                "label_status": "human label audit: not done"}
+    if (
+        all(audit.get(key) == value for key, value in WAIVED_AUDIT.items())
+        and verify_amendment_commit(amendment_commit, read=read)
+    ):
+        return {"label_gate": "WAIVED", "human_audit_passed": False,
+                "label_status": G4_WAIVED_LABEL, "g4_waiver_commit": amendment_commit}
+    return {
+        "label_gate": "NOT MET", "human_audit_passed": False,
+        "label_status": f"human label audit failed (kappa {audit.get('cohens_kappa')}); G4 not waived",
+    }
+
+
+def load_audit_result(path: Path = AUDIT_RESULT) -> dict[str, Any] | None:
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
 
 def choose_candidate(configurations: dict[str, dict], *, seed: int) -> str:

@@ -9,6 +9,7 @@ from pathlib import Path
 from statistics import fmean
 from typing import Any
 
+from analysis.confirmatory import label_gate, load_audit_result
 from analysis.memo import render
 from analysis.paired import compare
 from polaris_runner import SpendLedger
@@ -41,7 +42,7 @@ def cost_at_standard_price(rows: list[dict], model: str) -> float | None:
     return 1000 * total / (PICO_PER_USD * len(rows))
 
 
-def summarize(root: Path) -> dict[str, Any]:
+def summarize(root: Path, gate: dict[str, Any]) -> dict[str, Any]:
     pass_map: dict[str, list[dict]] = {}
     artifacts = {}
     cohort = None
@@ -103,9 +104,9 @@ def summarize(root: Path) -> dict[str, Any]:
             if arm != "local" and len(passes) == ARMS[arm]:
                 paired_to_local[arm] = compare(pass_map["local"], passes, seed=***SEED-WITHHELD***)
     return {
-        "label_status": "provisional labels: human audit pending",
+        **gate,
         "heldout_status": "NOT RUN",
-        "reason": "The independent human label audit and Stage B freeze are pending.",
+        "reason": f"The held-out pass has not run. {gate['label_status']}.",
         "stage_a_commit": "cc67a2d",
         "fixture_sha256": cohort[0] if cohort else None,
         "dev_measurements": {"arms": artifacts, "paired_to_local": paired_to_local},
@@ -116,8 +117,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(".polaris/f2"))
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--g4-waiver-commit", help="Full SHA of the commit that adds Amendment 1")
     args = parser.parse_args()
-    summary = summarize(args.root)
+    summary = summarize(args.root, label_gate(load_audit_result(), args.g4_waiver_commit))
     ledger_path = args.root.parent / "overnight.sqlite3"
     if ledger_path.is_file():
         summary["dev_measurements"]["spend_ledger"] = SpendLedger(ledger_path).summary()
