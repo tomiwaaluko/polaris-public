@@ -175,6 +175,8 @@ def main() -> None:
     parser.add_argument("action", choices=["plan", "submit", "collect", "scored", "latency"])
     parser.add_argument("--repeat", type=int, choices=(1, 2, 3), default=1)
     parser.add_argument("--attempt", type=int, choices=range(1, MAX_ATTEMPTS + 1), default=1)
+    parser.add_argument("--variant", choices=("f2", "cap-3072", "cap-3072-uncached"), default="f2")
+    parser.add_argument("--restart-latency", action="store_true")
     parser.add_argument("--compose", type=Path)
     args = parser.parse_args()
     paid = args.arm in MODELS
@@ -188,15 +190,22 @@ def main() -> None:
         parser.error("Only one separate latency sample is registered")
     if args.attempt != 1 and args.action not in ("submit", "collect"):
         parser.error("Explicit attempts apply only to batch actions")
+    if args.variant != "f2" and args.arm != "haiku":
+        parser.error("The remaining development budget supports the Haiku optimization only")
+    if args.restart_latency and (args.action != "latency" or args.variant == "f2"):
+        parser.error("A fresh latency sample is available only for an F3 optimization")
 
     cases, manifest, spec = frozen_inputs()
     latency = args.action == "latency"
     if latency:
         cases = latency_sample(cases)
-    path = RUNS / "f2" / args.arm / ("latency" if latency else f"repeat-{args.repeat}")
+    stage_path = RUNS / "f2" if args.variant == "f2" else RUNS / "f3" / args.variant
+    latency_folder = "latency-restart" if args.restart_latency else "latency"
+    path = stage_path / args.arm / (latency_folder if latency else f"repeat-{args.repeat}")
     config = ClaudeConfig(
-        model=MODELS.get(args.arm, MODELS["haiku"]), max_tokens=MAX_TOKENS,
-        effort="low", thinking="adaptive", cache="5m",
+        model=MODELS.get(args.arm, MODELS["haiku"]), max_tokens=MAX_TOKENS if args.variant == "f2" else 3072,
+        effort="low", thinking="adaptive",
+        cache="off" if args.variant.endswith("-uncached") else "5m",
     )
     ledger = None
     if paid:

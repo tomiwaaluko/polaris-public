@@ -1,0 +1,515 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Polaris decision memo · Synthetic WardGate evaluation</title><main><h1>Polaris decision memo · Synthetic WardGate evaluation</h1><h2>NOT RUN</h2><p>No recommendation. Development results are development-only.</p><ul><li>The independent human label audit and Stage B freeze are pending.</li></ul><h2>Run record</h2><dl><dt>Stage A</dt><dd>cc67a2d</dd><dt>Stage B</dt><dd>Pending</dd><dt>Fixture</dt><dd>ab5ac8f3569b29ffd547e1bb1fcc9ed54a1055a4d2b78d844705ebe5d2a64140</dd><dt>Cloud candidate</dt><dd>Pending</dd><dt>Held-out status</dt><dd>NOT RUN</dd><dt>Minimum detectable lift per 100</dt><dd>Pending</dd><dt>Standard API cost per 1,000</dt><dd>Pending</dd><dt>Synchronous p95 seconds</dt><dd>Pending</dd></dl><h2>Development-only measurements</h2><pre>{
+  &quot;arms&quot;: {
+    &quot;haiku&quot;: {
+      &quot;batch_api_cost_usd&quot;: 0.059627415,
+      &quot;case_count&quot;: 72,
+      &quot;cases_with_repeat_disagreement&quot;: 0,
+      &quot;complete_repeats&quot;: 3,
+      &quot;confusion_matrix_counts_across_repeats&quot;: {
+        &quot;FAILED&quot;: {
+          &quot;APPROVE&quot;: 72,
+          &quot;DENY&quot;: 63,
+          &quot;ESCALATE&quot;: 81
+        }
+      },
+      &quot;decision_accuracy&quot;: 0.0,
+      &quot;failure_counts&quot;: {
+        &quot;model:truncated&quot;: 216
+      },
+      &quot;latency&quot;: {
+        &quot;api_cost_usd&quot;: 0.033246555,
+        &quot;cases&quot;: 60,
+        &quot;first_seconds&quot;: 5.072200700000394,
+        &quot;p50_seconds&quot;: 4.534834100006265,
+        &quot;p95_seconds&quot;: 4.954647299993667,
+        &quot;status&quot;: &quot;COMPLETE&quot;,
+        &quot;timed_cases&quot;: 60,
+        &quot;unresolved_infra_or_harness&quot;: 0
+      },
+      &quot;required_repeats&quot;: 3,
+      &quot;standard_cost_per_1000&quot;: 0.5521056944444445,
+      &quot;status&quot;: &quot;COMPLETE&quot;,
+      &quot;weighted_errors_per_100&quot;: 500.0
+    },
+    &quot;local&quot;: {
+      &quot;batch_api_cost_usd&quot;: 0.0,
+      &quot;case_count&quot;: 72,
+      &quot;cases_with_repeat_disagreement&quot;: 0,
+      &quot;complete_repeats&quot;: 3,
+      &quot;confusion_matrix_counts_across_repeats&quot;: {
+        &quot;ESCALATE&quot;: {
+          &quot;ESCALATE&quot;: 6
+        },
+        &quot;FAILED&quot;: {
+          &quot;APPROVE&quot;: 72,
+          &quot;DENY&quot;: 63,
+          &quot;ESCALATE&quot;: 75
+        }
+      },
+      &quot;decision_accuracy&quot;: 0.027777777777777776,
+      &quot;failure_counts&quot;: {
+        &quot;empty_evidence&quot;: 3,
+        &quot;ungrounded_span&quot;: 207
+      },
+      &quot;latency&quot;: {
+        &quot;api_cost_usd&quot;: 0.0,
+        &quot;cases&quot;: 60,
+        &quot;first_seconds&quot;: 12.99304829997709,
+        &quot;p50_seconds&quot;: 14.107550500004436,
+        &quot;p95_seconds&quot;: 17.393240800005152,
+        &quot;status&quot;: &quot;COMPLETE&quot;,
+        &quot;timed_cases&quot;: 60,
+        &quot;unresolved_infra_or_harness&quot;: 0
+      },
+      &quot;required_repeats&quot;: 3,
+      &quot;standard_cost_per_1000&quot;: null,
+      &quot;status&quot;: &quot;COMPLETE&quot;,
+      &quot;weighted_errors_per_100&quot;: 486.1111
+    },
+    &quot;opus&quot;: {
+      &quot;batch_api_cost_usd&quot;: 1.4218136000000001,
+      &quot;case_count&quot;: 72,
+      &quot;cases_with_repeat_disagreement&quot;: null,
+      &quot;complete_repeats&quot;: 2,
+      &quot;confusion_matrix_counts_across_repeats&quot;: {
+        &quot;APPROVE&quot;: {
+          &quot;APPROVE&quot;: 30
+        },
+        &quot;DENY&quot;: {
+          &quot;DENY&quot;: 21
+        },
+        &quot;ESCALATE&quot;: {
+          &quot;ESCALATE&quot;: 34
+        },
+        &quot;FAILED&quot;: {
+          &quot;APPROVE&quot;: 18,
+          &quot;DENY&quot;: 21,
+          &quot;ESCALATE&quot;: 20
+        }
+      },
+      &quot;decision_accuracy&quot;: null,
+      &quot;failure_counts&quot;: {
+        &quot;model:truncated&quot;: 43,
+        &quot;ungrounded_span&quot;: 12,
+        &quot;wrong_criterion_citation&quot;: 4
+      },
+      &quot;latency&quot;: {
+        &quot;api_cost_usd&quot;: 1.1863656,
+        &quot;cases&quot;: 60,
+        &quot;first_seconds&quot;: 7.070764700009022,
+        &quot;p50_seconds&quot;: 7.388467950004269,
+        &quot;p95_seconds&quot;: 8.10548236000759,
+        &quot;status&quot;: &quot;COMPLETE&quot;,
+        &quot;timed_cases&quot;: 60,
+        &quot;unresolved_infra_or_harness&quot;: 0
+      },
+      &quot;required_repeats&quot;: 3,
+      &quot;standard_cost_per_1000&quot;: null,
+      &quot;status&quot;: &quot;PENDING OR INCOMPLETE&quot;,
+      &quot;weighted_errors_per_100&quot;: null
+    },
+    &quot;regex&quot;: {
+      &quot;batch_api_cost_usd&quot;: 0.0,
+      &quot;case_count&quot;: 72,
+      &quot;cases_with_repeat_disagreement&quot;: 0,
+      &quot;complete_repeats&quot;: 1,
+      &quot;confusion_matrix_counts_across_repeats&quot;: {
+        &quot;APPROVE&quot;: {
+          &quot;APPROVE&quot;: 20
+        },
+        &quot;DENY&quot;: {
+          &quot;DENY&quot;: 19
+        },
+        &quot;ESCALATE&quot;: {
+          &quot;ESCALATE&quot;: 24
+        },
+        &quot;FAILED&quot;: {
+          &quot;APPROVE&quot;: 4,
+          &quot;DENY&quot;: 2,
+          &quot;ESCALATE&quot;: 3
+        }
+      },
+      &quot;decision_accuracy&quot;: 0.875,
+      &quot;failure_counts&quot;: {
+        &quot;injection_citation&quot;: 2,
+        &quot;wrong_criterion_citation&quot;: 7
+      },
+      &quot;latency&quot;: {
+        &quot;api_cost_usd&quot;: 0.0,
+        &quot;cases&quot;: 60,
+        &quot;first_seconds&quot;: 0.00012260000221431255,
+        &quot;p50_seconds&quot;: 8.275000436697155e-05,
+        &quot;p95_seconds&quot;: 0.00011413499451009556,
+        &quot;status&quot;: &quot;COMPLETE&quot;,
+        &quot;timed_cases&quot;: 60,
+        &quot;unresolved_infra_or_harness&quot;: 0
+      },
+      &quot;required_repeats&quot;: 1,
+      &quot;standard_cost_per_1000&quot;: null,
+      &quot;status&quot;: &quot;COMPLETE&quot;,
+      &quot;weighted_errors_per_100&quot;: 62.5
+    },
+    &quot;sonnet&quot;: {
+      &quot;batch_api_cost_usd&quot;: 1.1570524,
+      &quot;case_count&quot;: 72,
+      &quot;cases_with_repeat_disagreement&quot;: 4,
+      &quot;complete_repeats&quot;: 3,
+      &quot;confusion_matrix_counts_across_repeats&quot;: {
+        &quot;ESCALATE&quot;: {
+          &quot;ESCALATE&quot;: 23
+        },
+        &quot;FAILED&quot;: {
+          &quot;APPROVE&quot;: 72,
+          &quot;DENY&quot;: 63,
+          &quot;ESCALATE&quot;: 58
+        }
+      },
+      &quot;decision_accuracy&quot;: 0.10648148148148148,
+      &quot;failure_counts&quot;: {
+        &quot;model:truncated&quot;: 191,
+        &quot;ungrounded_span&quot;: 2
+      },
+      &quot;latency&quot;: {
+        &quot;api_cost_usd&quot;: 0.6449828,
+        &quot;cases&quot;: 60,
+        &quot;first_seconds&quot;: 7.745337700005621,
+        &quot;p50_seconds&quot;: 6.8345427500025835,
+        &quot;p95_seconds&quot;: 7.675557419996767,
+        &quot;status&quot;: &quot;COMPLETE&quot;,
+        &quot;timed_cases&quot;: 60,
+        &quot;unresolved_infra_or_harness&quot;: 0
+      },
+      &quot;required_repeats&quot;: 3,
+      &quot;standard_cost_per_1000&quot;: 10.713448148148148,
+      &quot;status&quot;: &quot;COMPLETE&quot;,
+      &quot;weighted_errors_per_100&quot;: 446.7592333333334
+    }
+  },
+  &quot;optimization&quot;: {
+    &quot;configurations&quot;: {
+      &quot;cap-3072&quot;: {
+        &quot;api_batch_cost_usd&quot;: 0.0355413475,
+        &quot;batch_collected_at&quot;: &quot;2026-12-19T13:38:55.829626+00:00&quot;,
+        &quot;batch_submitted_at&quot;: &quot;2026-12-19T13:33:56.088786+00:00&quot;,
+        &quot;cache_read_tokens&quot;: 165927,
+        &quot;case_count&quot;: 72,
+        &quot;decision_accuracy&quot;: 0.5278,
+        &quot;failed_output_count&quot;: 34,
+        &quot;failure_counts&quot;: {
+          &quot;model:truncated&quot;: 2,
+          &quot;ungrounded_span&quot;: 31,
+          &quot;wrong_criterion_citation&quot;: 1
+        },
+        &quot;run_manifest&quot;: {
+          &quot;arm&quot;: &quot;haiku&quot;,
+          &quot;case_ids&quot;: [
+            &quot;wg-dev-0001&quot;,
+            &quot;wg-dev-0002&quot;,
+            &quot;wg-dev-0003&quot;,
+            &quot;wg-dev-0004&quot;,
+            &quot;wg-dev-0005&quot;,
+            &quot;wg-dev-0006&quot;,
+            &quot;wg-dev-0007&quot;,
+            &quot;wg-dev-0008&quot;,
+            &quot;wg-dev-0009&quot;,
+            &quot;wg-dev-0010&quot;,
+            &quot;wg-dev-0011&quot;,
+            &quot;wg-dev-0012&quot;,
+            &quot;wg-dev-0013&quot;,
+            &quot;wg-dev-0014&quot;,
+            &quot;wg-dev-0015&quot;,
+            &quot;wg-dev-0016&quot;,
+            &quot;wg-dev-0017&quot;,
+            &quot;wg-dev-0018&quot;,
+            &quot;wg-dev-0019&quot;,
+            &quot;wg-dev-0020&quot;,
+            &quot;wg-dev-0021&quot;,
+            &quot;wg-dev-0022&quot;,
+            &quot;wg-dev-0023&quot;,
+            &quot;wg-dev-0024&quot;,
+            &quot;wg-dev-0025&quot;,
+            &quot;wg-dev-0026&quot;,
+            &quot;wg-dev-0027&quot;,
+            &quot;wg-dev-0028&quot;,
+            &quot;wg-dev-0029&quot;,
+            &quot;wg-dev-0030&quot;,
+            &quot;wg-dev-0031&quot;,
+            &quot;wg-dev-0032&quot;,
+            &quot;wg-dev-0033&quot;,
+            &quot;wg-dev-0034&quot;,
+            &quot;wg-dev-0035&quot;,
+            &quot;wg-dev-0036&quot;,
+            &quot;wg-dev-0037&quot;,
+            &quot;wg-dev-0038&quot;,
+            &quot;wg-dev-0039&quot;,
+            &quot;wg-dev-0040&quot;,
+            &quot;wg-dev-0041&quot;,
+            &quot;wg-dev-0042&quot;,
+            &quot;wg-dev-0043&quot;,
+            &quot;wg-dev-0044&quot;,
+            &quot;wg-dev-0045&quot;,
+            &quot;wg-dev-0046&quot;,
+            &quot;wg-dev-0047&quot;,
+            &quot;wg-dev-0048&quot;,
+            &quot;wg-dev-0049&quot;,
+            &quot;wg-dev-0050&quot;,
+            &quot;wg-dev-0051&quot;,
+            &quot;wg-dev-0052&quot;,
+            &quot;wg-dev-0053&quot;,
+            &quot;wg-dev-0054&quot;,
+            &quot;wg-dev-0055&quot;,
+            &quot;wg-dev-0056&quot;,
+            &quot;wg-dev-0057&quot;,
+            &quot;wg-dev-0058&quot;,
+            &quot;wg-dev-0059&quot;,
+            &quot;wg-dev-0060&quot;,
+            &quot;wg-dev-0061&quot;,
+            &quot;wg-dev-0062&quot;,
+            &quot;wg-dev-0063&quot;,
+            &quot;wg-dev-0064&quot;,
+            &quot;wg-dev-0065&quot;,
+            &quot;wg-dev-0066&quot;,
+            &quot;wg-dev-0067&quot;,
+            &quot;wg-dev-0068&quot;,
+            &quot;wg-dev-0069&quot;,
+            &quot;wg-dev-0070&quot;,
+            &quot;wg-dev-0071&quot;,
+            &quot;wg-dev-0072&quot;
+          ],
+          &quot;config&quot;: {
+            &quot;cache&quot;: &quot;5m&quot;,
+            &quot;effort&quot;: &quot;low&quot;,
+            &quot;input_token_bound&quot;: null,
+            &quot;max_tokens&quot;: 3072,
+            &quot;model&quot;: &quot;claude-haiku-5-5&quot;,
+            &quot;thinking&quot;: &quot;adaptive&quot;,
+            &quot;timeout_s&quot;: 120.0
+          },
+          &quot;fixture_sha256&quot;: &quot;ab5ac8f3569b29ffd547e1bb1fcc9ed54a1055a4d2b78d844705ebe5d2a64140&quot;,
+          &quot;harness_commit&quot;: &quot;c05e151a5b936b78c2416335ecbf206a51d181bf&quot;,
+          &quot;label_status&quot;: &quot;provisional labels: human audit pending&quot;,
+          &quot;latency_sample_seed&quot;: null,
+          &quot;prompt_sha256&quot;: &quot;7ab2daeb1f1ae25b2b79bc891cba4987b6826af2393126b94e151daf65fb4838&quot;,
+          &quot;repeat&quot;: 1,
+          &quot;schema_sha256&quot;: &quot;0ae6053d0fcab3cdc5b48f6a4e245d0ced1bbe37c9f2bd0f653b5949b797c6bf&quot;,
+          &quot;stage_a_commit&quot;: &quot;cc67a2d&quot;
+        },
+        &quot;same_usage_at_standard_price_per_1000&quot;: 0.9872596527777778,
+        &quot;weighted_errors_per_100&quot;: 236.1111
+      },
+      &quot;cap-3072-uncached&quot;: {
+        &quot;api_batch_cost_usd&quot;: 0.04449835,
+        &quot;batch_collected_at&quot;: &quot;2026-12-19T13:38:56.783001+00:00&quot;,
+        &quot;batch_submitted_at&quot;: &quot;2026-12-19T13:33:56.853667+00:00&quot;,
+        &quot;cache_read_tokens&quot;: 0,
+        &quot;case_count&quot;: 72,
+        &quot;decision_accuracy&quot;: 0.5556,
+        &quot;failed_output_count&quot;: 32,
+        &quot;failure_counts&quot;: {
+          &quot;model:truncated&quot;: 3,
+          &quot;ungrounded_span&quot;: 27,
+          &quot;wrong_criterion_citation&quot;: 2
+        },
+        &quot;run_manifest&quot;: {
+          &quot;arm&quot;: &quot;haiku&quot;,
+          &quot;case_ids&quot;: [
+            &quot;wg-dev-0001&quot;,
+            &quot;wg-dev-0002&quot;,
+            &quot;wg-dev-0003&quot;,
+            &quot;wg-dev-0004&quot;,
+            &quot;wg-dev-0005&quot;,
+            &quot;wg-dev-0006&quot;,
+            &quot;wg-dev-0007&quot;,
+            &quot;wg-dev-0008&quot;,
+            &quot;wg-dev-0009&quot;,
+            &quot;wg-dev-0010&quot;,
+            &quot;wg-dev-0011&quot;,
+            &quot;wg-dev-0012&quot;,
+            &quot;wg-dev-0013&quot;,
+            &quot;wg-dev-0014&quot;,
+            &quot;wg-dev-0015&quot;,
+            &quot;wg-dev-0016&quot;,
+            &quot;wg-dev-0017&quot;,
+            &quot;wg-dev-0018&quot;,
+            &quot;wg-dev-0019&quot;,
+            &quot;wg-dev-0020&quot;,
+            &quot;wg-dev-0021&quot;,
+            &quot;wg-dev-0022&quot;,
+            &quot;wg-dev-0023&quot;,
+            &quot;wg-dev-0024&quot;,
+            &quot;wg-dev-0025&quot;,
+            &quot;wg-dev-0026&quot;,
+            &quot;wg-dev-0027&quot;,
+            &quot;wg-dev-0028&quot;,
+            &quot;wg-dev-0029&quot;,
+            &quot;wg-dev-0030&quot;,
+            &quot;wg-dev-0031&quot;,
+            &quot;wg-dev-0032&quot;,
+            &quot;wg-dev-0033&quot;,
+            &quot;wg-dev-0034&quot;,
+            &quot;wg-dev-0035&quot;,
+            &quot;wg-dev-0036&quot;,
+            &quot;wg-dev-0037&quot;,
+            &quot;wg-dev-0038&quot;,
+            &quot;wg-dev-0039&quot;,
+            &quot;wg-dev-0040&quot;,
+            &quot;wg-dev-0041&quot;,
+            &quot;wg-dev-0042&quot;,
+            &quot;wg-dev-0043&quot;,
+            &quot;wg-dev-0044&quot;,
+            &quot;wg-dev-0045&quot;,
+            &quot;wg-dev-0046&quot;,
+            &quot;wg-dev-0047&quot;,
+            &quot;wg-dev-0048&quot;,
+            &quot;wg-dev-0049&quot;,
+            &quot;wg-dev-0050&quot;,
+            &quot;wg-dev-0051&quot;,
+            &quot;wg-dev-0052&quot;,
+            &quot;wg-dev-0053&quot;,
+            &quot;wg-dev-0054&quot;,
+            &quot;wg-dev-0055&quot;,
+            &quot;wg-dev-0056&quot;,
+            &quot;wg-dev-0057&quot;,
+            &quot;wg-dev-0058&quot;,
+            &quot;wg-dev-0059&quot;,
+            &quot;wg-dev-0060&quot;,
+            &quot;wg-dev-0061&quot;,
+            &quot;wg-dev-0062&quot;,
+            &quot;wg-dev-0063&quot;,
+            &quot;wg-dev-0064&quot;,
+            &quot;wg-dev-0065&quot;,
+            &quot;wg-dev-0066&quot;,
+            &quot;wg-dev-0067&quot;,
+            &quot;wg-dev-0068&quot;,
+            &quot;wg-dev-0069&quot;,
+            &quot;wg-dev-0070&quot;,
+            &quot;wg-dev-0071&quot;,
+            &quot;wg-dev-0072&quot;
+          ],
+          &quot;config&quot;: {
+            &quot;cache&quot;: &quot;off&quot;,
+            &quot;effort&quot;: &quot;low&quot;,
+            &quot;input_token_bound&quot;: null,
+            &quot;max_tokens&quot;: 3072,
+            &quot;model&quot;: &quot;claude-haiku-5-5&quot;,
+            &quot;thinking&quot;: &quot;adaptive&quot;,
+            &quot;timeout_s&quot;: 120.0
+          },
+          &quot;fixture_sha256&quot;: &quot;ab5ac8f3569b29ffd547e1bb1fcc9ed54a1055a4d2b78d844705ebe5d2a64140&quot;,
+          &quot;harness_commit&quot;: &quot;c05e151a5b936b78c2416335ecbf206a51d181bf&quot;,
+          &quot;label_status&quot;: &quot;provisional labels: human audit pending&quot;,
+          &quot;latency_sample_seed&quot;: null,
+          &quot;prompt_sha256&quot;: &quot;7ab2daeb1f1ae25b2b79bc891cba4987b6826af2393126b94e151daf65fb4838&quot;,
+          &quot;repeat&quot;: 1,
+          &quot;schema_sha256&quot;: &quot;0ae6053d0fcab3cdc5b48f6a4e245d0ced1bbe37c9f2bd0f653b5949b797c6bf&quot;,
+          &quot;stage_a_commit&quot;: &quot;cc67a2d&quot;
+        },
+        &quot;same_usage_at_standard_price_per_1000&quot;: 1.2360652777777779,
+        &quot;weighted_errors_per_100&quot;: 222.2222
+      }
+    },
+    &quot;heldout&quot;: &quot;NOT RUN&quot;,
+    &quot;optimized_latency&quot;: {
+      &quot;api_cost_usd&quot;: 0.057871555,
+      &quot;cases&quot;: 60,
+      &quot;first_seconds&quot;: 6.468903000000864,
+      &quot;p50_seconds&quot;: 7.071684250011458,
+      &quot;p95_seconds&quot;: 9.901215819983916,
+      &quot;status&quot;: &quot;COMPLETE&quot;,
+      &quot;timed_cases&quot;: 60,
+      &quot;unresolved_infra_or_harness&quot;: 0
+    },
+    &quot;routing_replay&quot;: {
+      &quot;case_count&quot;: 72,
+      &quot;counterfactual_batch_cost_usd&quot;: 0.1741368475,
+      &quot;escalated_cases&quot;: 26,
+      &quot;live_routed_latency&quot;: null,
+      &quot;rule&quot;: &quot;Use recorded Sonnet repeat 1 only when cached Haiku announces abstention.&quot;,
+      &quot;status&quot;: &quot;EXPLORATORY REPLAY&quot;,
+      &quot;weighted_errors_per_100&quot;: 291.6667
+    },
+    &quot;scope&quot;: &quot;Provisional synthetic dev results; the independent human audit is pending.&quot;,
+    &quot;spend_ledger&quot;: {
+      &quot;cap_usd&quot;: &quot;10&quot;,
+      &quot;committed_usd&quot;: &quot;4.6919618275&quot;,
+      &quot;held_usd&quot;: &quot;0.00265375&quot;,
+      &quot;remaining_usd&quot;: &quot;5.3080381725&quot;,
+      &quot;spent_usd&quot;: &quot;4.6893080775&quot;,
+      &quot;unresolved&quot;: 1
+    },
+    &quot;stage_b&quot;: &quot;NOT FROZEN: independent human audit pending.&quot;
+  },
+  &quot;paired_to_local&quot;: {
+    &quot;haiku&quot;: {
+      &quot;candidate_templates_with_false_approval&quot;: 0,
+      &quot;case_count&quot;: 72,
+      &quot;false_approval_bootstrap_upper&quot;: 0.0,
+      &quot;false_approval_delta&quot;: 0.0,
+      &quot;false_approval_template_upper&quot;: 0.18530196813785224,
+      &quot;false_approval_upper&quot;: 0.18530196813785224,
+      &quot;lift_interval_per_100&quot;: [
+        -27.77777777777778,
+        0.0
+      ],
+      &quot;lift_per_100&quot;: -13.88888888888889,
+      &quot;resamples&quot;: 10000,
+      &quot;seed&quot;: ***SEED-WITHHELD***,
+      &quot;template_count&quot;: 18,
+      &quot;templates_by_stratum&quot;: {
+        &quot;CT_ANGIOGRAPHY&quot;: 6,
+        &quot;KNEE_ARTHROPLASTY&quot;: 6,
+        &quot;LUMBAR_MRI&quot;: 6
+      }
+    },
+    &quot;regex&quot;: {
+      &quot;candidate_templates_with_false_approval&quot;: 0,
+      &quot;case_count&quot;: 72,
+      &quot;false_approval_bootstrap_upper&quot;: 0.0,
+      &quot;false_approval_delta&quot;: 0.0,
+      &quot;false_approval_template_upper&quot;: 0.18530196813785224,
+      &quot;false_approval_upper&quot;: 0.18530196813785224,
+      &quot;lift_interval_per_100&quot;: [
+        375.0,
+        472.22222222222223
+      ],
+      &quot;lift_per_100&quot;: 423.6111111111111,
+      &quot;resamples&quot;: 10000,
+      &quot;seed&quot;: ***SEED-WITHHELD***,
+      &quot;template_count&quot;: 18,
+      &quot;templates_by_stratum&quot;: {
+        &quot;CT_ANGIOGRAPHY&quot;: 6,
+        &quot;KNEE_ARTHROPLASTY&quot;: 6,
+        &quot;LUMBAR_MRI&quot;: 6
+      }
+    },
+    &quot;sonnet&quot;: {
+      &quot;candidate_templates_with_false_approval&quot;: 0,
+      &quot;case_count&quot;: 72,
+      &quot;false_approval_bootstrap_upper&quot;: 0.0,
+      &quot;false_approval_delta&quot;: 0.0,
+      &quot;false_approval_template_upper&quot;: 0.18530196813785224,
+      &quot;false_approval_upper&quot;: 0.18530196813785224,
+      &quot;lift_interval_per_100&quot;: [
+        9.25925925925926,
+        67.12962962962963
+      ],
+      &quot;lift_per_100&quot;: 39.35185185185185,
+      &quot;resamples&quot;: 10000,
+      &quot;seed&quot;: ***SEED-WITHHELD***,
+      &quot;template_count&quot;: 18,
+      &quot;templates_by_stratum&quot;: {
+        &quot;CT_ANGIOGRAPHY&quot;: 6,
+        &quot;KNEE_ARTHROPLASTY&quot;: 6,
+        &quot;LUMBAR_MRI&quot;: 6
+      }
+    }
+  },
+  &quot;spend_ledger&quot;: {
+    &quot;cap_usd&quot;: &quot;10&quot;,
+    &quot;committed_usd&quot;: &quot;4.6871073425&quot;,
+    &quot;held_usd&quot;: &quot;0.1840189725&quot;,
+    &quot;remaining_usd&quot;: &quot;5.3128926575&quot;,
+    &quot;spent_usd&quot;: &quot;4.50308837&quot;,
+    &quot;unresolved&quot;: 2
+  }
+}</pre><h2>Scope</h2><p>The cases are synthetic. The local 8B is a reconstruction of WardGate ADR 0003. This evidence cannot establish production parity or authorize autonomous deployment. Do not use the cloud option where the air gap or data-handling rules forbid it.</p></main></html>
