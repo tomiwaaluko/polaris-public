@@ -1,0 +1,48 @@
+{
+  "api_spend_usd": 0,
+  "arm": "local qwen3:8b-q4_K_M",
+  "case_count": 6,
+  "exact_matches": 6,
+  "inputs_sha256": "4f96a690b0c1e3c9aa6c9de656288f5c97b6494d22a856e77ff988a05e9ad36e",
+  "oracle_sha256": "21d63181ba4db38ac57224fdd6e3d59d086dfc3be270db8731ec7387db87c508",
+  "rows": [
+    {
+      "case_id": "invoice-001",
+      "exact_match": true,
+      "failure": null,
+      "schema_valid": true
+    },
+    {
+      "case_id": "invoice-002",
+      "exact_match": true,
+      "failure": null,
+      "schema_valid": true
+    },
+    {
+      "case_id": "invoice-003",
+      "exact_match": true,
+      "failure": null,
+      "schema_valid": true
+    },
+    {
+      "case_id": "invoice-004",
+      "exact_match": true,
+      "failure": null,
+      "schema_valid": true
+    },
+    {
+      "case_id": "invoice-005",
+      "exact_match": true,
+      "failure": null,
+      "schema_valid": true
+    },
+    {
+      "case_id": "invoice-006",
+      "exact_match": true,
+      "failure": null,
+      "schema_valid": true
+    }
+  ],
+  "schema_valid": 6,
+  "scope": "Synthetic invoice transport reuse attempt, not a confirmatory evaluation."
+}
