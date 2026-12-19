@@ -8,10 +8,44 @@ import json
 import random
 from functools import cache
 from pathlib import Path
+from statistics import fmean
 
+from analysis.paired import compare
 from grader.calibration import evaluate_audit_gate
 
 CLASSES = ("APPROVE", "DENY", "ESCALATE")
+
+
+def choose_candidate(configurations: dict[str, dict], *, seed: int) -> str:
+    """Apply the frozen cost, latency, score, and paired tie-breaking rule."""
+    complete = {
+        name: row for name, row in configurations.items()
+        if row["passes"] and len(row["passes"]) == row["expected_repeats"]
+        and all(passed["status"] == "COMPLETE" for passed in row["passes"])
+    }
+    if not complete:
+        raise ValueError("Selection requires a complete development configuration")
+    means = {
+        name: fmean(passed["weighted_error_per_100"] for passed in row["passes"])
+        for name, row in complete.items()
+    }
+    eligible = {
+        name: row for name, row in complete.items()
+        if row["standard_cost_per_1000"] is not None and row["p95_seconds"] is not None
+        and 0 <= row["standard_cost_per_1000"] <= 50 and 0 <= row["p95_seconds"] <= 60
+    }
+    if not eligible:
+        return min(complete, key=lambda name: (means[name], name))
+    best = min(eligible, key=lambda name: (means[name], name))
+    tied = [best]
+    for name, row in eligible.items():
+        if name == best:
+            continue
+        paired = compare(eligible[best]["passes"], row["passes"], seed=seed)
+        lower, upper = paired["lift_interval_per_100"]
+        if lower <= 0 <= upper:
+            tied.append(name)
+    return min(tied, key=lambda name: (eligible[name]["standard_cost_per_1000"], means[name], name))
 
 
 def verify_blind_audit(packet: list[dict], labels: list[dict], oracle: list[dict]) -> dict:
