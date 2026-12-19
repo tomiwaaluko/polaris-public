@@ -33,9 +33,41 @@
 
 ---
 
-- **Id:** `prereg-2026-12-19-wardgate-cloud-option` (Stage A, version 1)
+- **Id:** `prereg-2026-12-19-wardgate-cloud-option-v2` (Stage A, version 2; see [Amendment 1](#amendment-1-gate-g4-waived-not-passed). Version 1 was `prereg-2026-12-19-wardgate-cloud-option`)
 - **Author / date:** drafted by the Cursor design agent (Claude Opus 5.5), 2026-12-19; revised and frozen overnight by the Cursor implementation agent (Claude Opus 5.5) on the orchestrator's delegation, 2026-12-19. Reviewer: TODO (Tomiwa)
 - **Predicted winner and why:** TODO (Tomiwa)
+
+## Amendment 1: gate G4 waived, not passed
+
+**Decided by Tomiwa on 2026-12-19.** Drafted by Claude Code. This changes a Stage A rule, so it makes version 2 and must be committed before any held-out run. Where this section and the text below differ, this section governs. The original text is kept unchanged apart from the id and a pointer at G4.
+
+**When it was made.** After the F2 and F3 development results existed, and after the human audit had failed. It is a post-hoc change to a gate. No held-out case had been rendered for scoring, viewed or run.
+
+**The audit result stands.**
+
+| Item | Value |
+|---|---|
+| Human audit, round 01 | **Failed.** Unweighted Cohen's kappa 0.3375 on 30 dev cases; threshold 0.80. |
+| Packet SHA-256 | `7bc64d438182217f65ed95c63f45cebc2b15c7f2bf58071db21f6bb7f5e429ed` |
+| Auditor | Reported no domain knowledge. The build log records that an AI summary of the policy was given to the auditor partway through (2026-12-19 15:24), after the first label and before the other 29 were submitted, so this audit was not fully blind. |
+| Sampling | The packet was not stratified by pathway and label class as this file specifies. |
+| Disagreements | An agent review of the 14 found no confirmed generator label error. It is not an independent check. |
+| Rounds 02 and 03 | Packets were exported. No person labeled either. |
+
+**What changes**
+
+- Gate G4 is **waived**. It is not passed, and no human check replaces it. The audit is not repeated.
+- Stage B may be frozen, the confirmatory held-out fixture rendered and held-out inference run without G4. This replaces the G4 rules in the gate table, in [Splits and held-out access](#splits-and-held-out-access) and in [Independent human label audit](#independent-human-label-audit), including "A missing audit is never reported as passed, waived, or replaced by an agent check".
+- The held-out fixture is rendered with the committed `generator.py` and `templates.py` that produced the v1 dev fixture. The v1 dev split stays the split of record. `wardgate-synthetic-v2-dev` was used only for the round 03 packet, so no development run is repeated.
+- G5 and every threshold, weight, sizing rule, spend ceiling and stop condition are unchanged.
+
+**What may be claimed**
+
+- Every Stage B, F4 and memo result carries the label **"G4 waived: labels not human-validated (human audit failed, kappa 0.3375)"**.
+- No result is described as human-validated, audited or as passing G4. Code and summaries record the audit as failed and the gate as waived, never as passed.
+- Any pilot recommendation says that it rests on labels that did not pass a human audit.
+
+**Model second read (supplementary, not an audit).** After the decision to waive, `gpt-6.3-astra` (a family outside the arms) labeled the round 03 packet once, from `policy_spec.md` and each case's id, pathway and note. It did not see the generated labels, and its run made no tool calls. It agreed on 30 of 30 cases (kappa 1.0). This shows only that another model, reading the written policy, reaches the generated labels on these templated notes. It does not show that the policy is right, that the notes are realistic or that a person would agree. It does not count toward G4. Files (Git-ignored), in `customers/wardgate/data/audit/round-03/`: `model_second_read_labels.jsonl` (SHA-256 `b34c0c5b8f13d9a0fde3de4e24ce70699ed113c9534d09680f097ae250f16063`) and `model_second_read_result.json`.
 
 ## Promise
 
@@ -62,7 +94,7 @@ The order is fixed. Each gate is logged in the build log with its evidence when 
 | G1 | Held-out pool has at least 10 templates per pathway; generator, template registry, split assignment and seed hashed and committed | The first dev run | Writing and checking templates |
 | G2 | Grader passes 100% of decoys; import-boundary test passes; label-support check passes | The first dev run | Unscored smoke calls on unlabeled synthetic prompts, counted against the spend ceiling |
 | G3 | Development runs (F2, F3) on provisional labels | — | Every result is labeled "provisional labels: human audit pending" |
-| G4 | Independent human label audit passes ([details](#independent-human-label-audit)) | Stage B freeze; rendering the confirmatory held-out fixture; any held-out inference | F2 and F3 on provisional labels |
+| G4 | Independent human label audit passes ([details](#independent-human-label-audit)). **Waived, not passed: [Amendment 1](#amendment-1-gate-g4-waived-not-passed)** | Stage B freeze; rendering the confirmatory held-out fixture; any held-out inference | F2 and F3 on provisional labels |
 | G5 | Stage B addendum committed | Any held-out inference | — |
 | G6 | Confirmatory held-out pass (F4) | The memo's recommendation | — |
 
