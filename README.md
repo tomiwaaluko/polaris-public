@@ -1,4 +1,4 @@
-# Found Verdict: the evaluation framework a customer runs before choosing Claude
+# Polaris: the evaluation framework a customer runs before choosing Claude
 
 > **One line:** A reusable, open-source kit that takes a customer's real workflow, turns it into a held-out eval set with a sealed grader, runs Claude models against the customer's current baseline, and produces a decision memo covering accuracy, cost, latency and failure modes. The first engagement is WardGate's prior-authorization workload.
 
