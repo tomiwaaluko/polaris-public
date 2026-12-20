@@ -1,0 +1,7 @@
+{
+  "f4_base": "0cf9a22e1fad71238babddb1afe291f6bf908239",
+  "allowed_prefixes": ["adapters/invoice/", "customers/invoice/"],
+  "exceptions": {
+    ".github/workflows/ci.yml": "CI job that runs this reuse check on F5 pull requests; configuration, not kit code."
+  }
+}
