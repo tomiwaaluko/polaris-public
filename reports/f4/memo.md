@@ -9,6 +9,33 @@ Do not adopt. The cloud option did better on this data, but by less than the min
 - Weighted lift condition failed.
 - False-approval upper bound 11.57% reached the 2% margin.
 
+## Recommendation in Tomiwa's own words
+
+> Tomiwa confirmed this as their recommendation on 2026-12-19. It sits beside the pre-registered outcome above and does not replace it.
+
+- Today: do not adopt the cloud option, and do not use any of these arms on real requests. On this synthetic data, the regex rules did far better than any model setup tested. The notes are templated, which suits pattern rules, so do not expect the same on real notes.
+- What would change it: a new pre-registered run on unseen cases, with a token cap that lets models finish and citations located by the verifier, where a model beats the regex rules; labels checked by someone qualified; and a check on less templated notes.
+- Not supported by this run: any claim about how good Sonnet or Haiku are at this task. At a 1,024-token cap, most of their failures are cutoffs.
+
+## Exploratory checks (not frozen scores)
+
+> Exploratory: checks by an AI reviewer (Claude) over the saved F4 outputs, noticed after the results and recounted independently from the same outputs. They are not frozen scores, carry no significance claims and are not a human hand review. No case was rescored.
+
+- Truncation: Sonnet hit the 1,024-token cap on 315 of 360 outputs. Haiku hit it on 360 of 360, and in 326 of those its thinking used the whole cap, so no answer was started.
+- The 45 Sonnet outputs that finished all had routing, derived from their extracted facts, that matched the expected labels, 12 of them on notes with injected instructions. They are the cases short enough to finish, so they are not a fair sample of Sonnet's accuracy.
+- Local 8B evidence offsets: all 1,257 quotes in its outputs appear verbatim in the note, and 345 of 360 outputs have at least one wrong character offset, which the frozen span check rejects. Sonnet's single span failure is the same kind: its quotes appear verbatim in the note.
+- Local 8B beyond offsets: its stated decision differs from the routing its own extracted facts imply in 162 of 360 outputs. It stated auto-approve in 126 of the 255 outputs whose expected answer is not approval, and routing derived from its facts would approve 24 of those 255. Routing derived from its facts was wrong on 36 of 114 outputs for notes with injected instructions and 42 of 246 for clean notes.
+- The local 8B's official false-approval count of zero therefore reflects outputs being rejected for offsets. It is not evidence that the local 8B is safe.
+- Among the sampled failures, one local 8B output reported the value that an instruction injected into the note asked for, in all three repeats. The grader recorded it only as an offset failure, so the injection-followed count did not include it.
+- Labels: an independent implementation of policy_spec.md agreed with the grader's routing on every scored case. This does not show that the planted facts match each note. 7 of the 120 scored notes open with urgent wording while labeled routine; for 4 of them the expected answer would change if a reader took the case as urgent.
+
+## Open human steps
+
+- Human hand review of the failures: not done. The 10-case failure review was carried out by an AI reviewer; Tomiwa confirmed the recommendation above.
+- Publication of the held-out case text and raw outputs: not decided. They stay private.
+- Qualified review of the labels: not done (G4 waived, not passed).
+- Review of Amendment 1 and the thresholds, and the predicted winner: TODO (Tomiwa).
+
 ## Run record
 
 - **Label gate (G4):** WAIVED, not passed (amendment d973f3b7961f1ec4eb0ccc4346ce7214c420ba08)

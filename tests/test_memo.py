@@ -77,6 +77,35 @@ def test_verified_waiver_allows_a_confirmatory_memo_with_the_exact_label():
     assert "PASSED" not in markdown
 
 
+REVIEW = {
+    "owner_recommendation": {"by": "Tomiwa", "note": "Confirmed by Tomiwa.", "points": ["Do not adopt <today>."]},
+    "exploratory_checks": {"label": "Exploratory: AI review.", "findings": ["Offsets were wrong."]},
+    "open_human_steps": ["Human hand review: not done."],
+}
+
+
+def test_owner_recommendation_and_exploratory_checks_follow_the_frozen_outcome():
+    summary = all_conditions_hold(**waived())
+    plain, _ = render(summary, verify_commit=verified)
+    markdown, page = render(summary, verify_commit=verified, review=REVIEW)
+    assert markdown.startswith(plain.split("## Run record")[0].rstrip())
+    assert markdown.index("## ALL CONDITIONS HOLD") < markdown.index("## Recommendation in Tomiwa's own words")
+    assert markdown.index("## Exploratory checks (not frozen scores)") < markdown.index("## Run record")
+    assert f"> **{G4_WAIVED_LABEL}**" in markdown
+    assert "Do not adopt &lt;today&gt;." in page
+    assert decision(summary, verify_commit=verified)[0] == "ALL CONDITIONS HOLD"
+
+
+def test_review_without_an_exploratory_label_or_author_is_refused():
+    summary = all_conditions_hold(**waived())
+    unlabeled = {**REVIEW, "exploratory_checks": {"label": "Findings", "findings": []}}
+    with pytest.raises(ValueError, match="labeled exploratory"):
+        render(summary, verify_commit=verified, review=unlabeled)
+    anonymous = {**REVIEW, "owner_recommendation": {"by": "", "note": None, "points": ["x"]}}
+    with pytest.raises(ValueError, match="author"):
+        render(summary, verify_commit=verified, review=anonymous)
+
+
 def test_waiver_label_is_carried_when_the_pass_did_not_run():
     summary = {"heldout_status": "NOT RUN", "reason": "Stage B not committed", **waived()}
     markdown, page = render(summary, verify_commit=verified)

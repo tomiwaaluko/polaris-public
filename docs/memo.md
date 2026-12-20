@@ -1,6 +1,6 @@
 # Decision memo: is the cloud option worth it for WardGate's prior-authorization workload? (synthetic)
 
-> **Template.** The confirmatory held-out pass (F4) has run. Its generated memo is [`reports/f4/memo.md`](../reports/f4/memo.md), written by `analysis.memo` from `reports/f4/summary.json`. Every result below reads `PENDING` until the analysis script fills it from committed results. A cell the script did not produce stays `PENDING`; nobody types a number into this file by hand.
+> **Template.** The confirmatory held-out pass (F4) has run. Its generated memo is [`reports/f4/memo.md`](../reports/f4/memo.md), written by `analysis.memo` from `reports/f4/summary.json`, with Tomiwa's recommendation and the exploratory AI-review checks from `reports/f4/review.json`. Every result below reads `PENDING` until the analysis script fills it from committed results. A cell the script did not produce stays `PENDING`; nobody types a number into this file by hand.
 >
 > **G4 waived: labels not human-validated (human audit failed, kappa 0.3375)**
 >

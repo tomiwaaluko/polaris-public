@@ -99,12 +99,30 @@ def _decide(summary: dict[str, Any], gate: str) -> tuple[str, str, list[str]]:
     return "ALL CONDITIONS HOLD", recommendation, misses
 
 
+def _review_sections(review: dict[str, Any] | None) -> list[tuple[str, str | None, list[str]]]:
+    """Owner recommendation, exploratory checks and open human steps, kept apart from the frozen outcome."""
+    if not review:
+        return []
+    owner, checks = review["owner_recommendation"], review["exploratory_checks"]
+    if not owner.get("by") or not owner.get("points"):
+        raise ValueError("An owner recommendation needs its author and its points")
+    if not checks["label"].startswith("Exploratory"):
+        raise ValueError("Checks noticed after the results must be labeled exploratory")
+    return [
+        (f"Recommendation in {owner['by']}'s own words", owner["note"], owner["points"]),
+        ("Exploratory checks (not frozen scores)", checks["label"], checks["findings"]),
+        ("Open human steps", None, review["open_human_steps"]),
+    ]
+
+
 def render(
     summary: dict[str, Any], verify_commit: Verifier = verify_amendment_commit,
+    review: dict[str, Any] | None = None,
 ) -> tuple[str, str]:
     title = "Polaris decision memo · Synthetic WardGate evaluation"
     gate = label_gate(summary, verify_commit)
     outcome, recommendation, notes = _decide(summary, gate)
+    sections = _review_sections(review)
     complete = summary["heldout_status"] == "COMPLETE"
     banner = G4_WAIVED_LABEL if gate == "WAIVED" else None
     details = {
@@ -133,11 +151,20 @@ def render(
     markdown = [f"# {title}", "", *([f"> **{banner}**", ""] if banner else [])]
     markdown.extend([f"## {outcome}", "", recommendation, ""])
     markdown.extend(f"- {item}" for item in notes)
+    for heading, note, points in sections:
+        markdown.extend(["", f"## {heading}", "", *([f"> {note}", ""] if note else [])])
+        markdown.extend(f"- {point}" for point in points)
     markdown.extend(["", "## Run record", ""])
     markdown.extend(f"- **{key}:** {value if value is not None else 'Pending'}" for key, value in details.items())
     markdown.extend(["", f"## {measure_heading}", "", "```json", measurement, "```", "", "## Scope", "", limits])
     escape = html.escape
     html_notes = "".join(f"<li>{escape(str(item))}</li>" for item in notes)
+    html_sections = "".join(
+        f"<h2>{escape(heading)}</h2>"
+        + (f"<p><em>{escape(note)}</em></p>" if note else "")
+        + "<ul>" + "".join(f"<li>{escape(point)}</li>" for point in points) + "</ul>"
+        for heading, note, points in sections
+    )
     html_details = "".join(
         f"<dt>{escape(key)}</dt><dd>{escape(str(value)) if value is not None else 'Pending'}</dd>"
         for key, value in details.items()
@@ -148,6 +175,7 @@ def render(
         f"{f'<p><strong>{escape(banner)}</strong></p>' if banner else ''}"
         f"<h2>{escape(outcome)}</h2><p>{escape(recommendation)}</p>"
         f"{f'<ul>{html_notes}</ul>' if html_notes else ''}"
+        f"{html_sections}"
         f"<h2>Run record</h2><dl>{html_details}</dl>"
         f"<h2>{measure_heading}</h2><pre>{escape(measurement)}</pre>"
         f"<h2>Scope</h2><p>{escape(limits)}</p></main></html>"
@@ -159,8 +187,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("summary", type=Path)
     parser.add_argument("output_dir", type=Path)
+    parser.add_argument("--review", type=Path, help="Owner recommendation and exploratory checks (JSON)")
     args = parser.parse_args()
-    markdown, page = render(json.loads(args.summary.read_text(encoding="utf-8")))
+    review = json.loads(args.review.read_text(encoding="utf-8")) if args.review else None
+    markdown, page = render(json.loads(args.summary.read_text(encoding="utf-8")), review=review)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     (args.output_dir / "memo.md").write_text(markdown, encoding="utf-8")
     (args.output_dir / "memo.html").write_text(page, encoding="utf-8")
