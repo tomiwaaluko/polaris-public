@@ -131,6 +131,15 @@ def drawn_cases(record: dict[str, Any], inputs: list[dict], clusters: list[dict]
     return chosen
 
 
+def matching_facts(cases: list[dict], facts: list[dict]) -> list[dict]:
+    """The fact records of the drawn cases only; the scorer needs exactly one per input."""
+    wanted = {case["case_id"] for case in cases}
+    chosen = [row for row in facts if row["case_id"] in wanted]
+    if len(chosen) != len(wanted):
+        raise ValueError("Every drawn case needs exactly one fact record")
+    return chosen
+
+
 def check_order(arm: str, record: dict[str, Any], ledger: SpendLedger, root: Path) -> None:
     """One batch in flight at a time, and the candidate's repeats before any other paid arm."""
     if any(r.kind == "batch" and r.state in HELD for r in ledger.reservations()):
@@ -192,8 +201,9 @@ def summarize(
     }
     broken = sorted(arm for arm, runs in passes.items() if any(p["status"] != "COMPLETE" for p in runs))
     if candidate in broken or "local" in broken:
-        return {**base, "heldout_status": "CANNOT-MEASURE",
-                "reason": f"Unresolved items above 2% after retries in: {', '.join(broken)}. Rerun those passes whole."}
+        reasons = sorted({f"{arm}: {p.get('reason')}" for arm in broken for p in passes[arm]
+                          if p["status"] != "COMPLETE"})
+        return {**base, "heldout_status": "CANNOT-MEASURE", "reason": "; ".join(reasons)}
     primary = compare(passes["local"], passes[candidate], seed=SEED)
     gate = record["label_gate"]
     summary = {
@@ -291,7 +301,7 @@ def main() -> None:
     fixture_sha = hashlib.sha256((FIXTURE / "manifest.json").read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
     if args.action == "analyze":
-        facts = read_rows(data / "facts.jsonl")
+        facts = matching_facts(cases, read_rows(data / "facts.jsonl"))
         passes = {}
         for arm, plan in planned.items():
             runs = [F4 / arm / f"repeat-{n}" / "envelopes.json" for n in range(1, plan["repeats"] + 1)]

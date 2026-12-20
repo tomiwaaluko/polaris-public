@@ -143,9 +143,19 @@ def test_held_out_metrics_stay_sealed_until_every_repeat_and_then_feed_the_memo(
     outcome, recommendation, _ = decision(summary, verify_commit=lambda commit: commit == WAIVER)
     assert outcome == "BACKSTOP NOT ESTABLISHED"
     assert "Do not pilot" in recommendation
-    broken = rh.summarize(record, {**passes, "sonnet": [scored(1, "CANNOT-MEASURE")] * 3},
+    failed = {**scored(1, "CANNOT-MEASURE"), "reason": "unresolved infrastructure failures (9/120) exceed 2%"}
+    broken = rh.summarize(record, {**passes, "sonnet": [failed] * 3},
                           stage_b_commit=COMMIT, fixture_sha256="f")
     assert broken["heldout_status"] == "CANNOT-MEASURE"
+    assert broken["reason"] == "sonnet: unresolved infrastructure failures (9/120) exceed 2%"
+
+
+def test_only_the_drawn_cases_fact_records_reach_the_scorer():
+    cases = [{"case_id": "ho-1"}, {"case_id": "ho-2"}]
+    facts = [{"case_id": f"ho-{n}"} for n in range(1, 5)]
+    assert rh.matching_facts(cases, facts) == facts[:2]
+    with pytest.raises(ValueError, match="exactly one fact record"):
+        rh.matching_facts(cases, facts[1:])
 
 
 def test_runner_and_stage_b_hash_a_frozen_configuration_the_same_way():
