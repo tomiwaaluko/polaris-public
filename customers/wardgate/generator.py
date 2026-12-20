@@ -536,7 +536,7 @@ def export_blind_dev_audit(
     sample_size: int = 30,
     seed: int = ***SEED-WITHHELD***,
 ) -> dict[str, Any]:
-    """Export a blind dev audit packet that strictly excludes all answers and metadata."""
+    """Sample by pathway and expected decision class without exporting answers."""
     if split != "dev":
         raise ValueError(f"Blind audit export is restricted to 'dev' split only, got {split!r}")
 
@@ -547,44 +547,43 @@ def export_blind_dev_audit(
         for line in inputs_path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    facts_by_id = {
-        row["case_id"]: row
+    facts = [
+        json.loads(line)
         for line in facts_path.read_text(encoding="utf-8").splitlines()
         if line.strip()
-        for row in (json.loads(line),)
-    }
-    if sample_size > len(inputs):
-        raise ValueError(f"sample_size {sample_size} exceeds dev case count {len(inputs)}")
+    ]
+    facts_by_id = {row["case_id"]: row for row in facts}
+    input_ids = {row["case_id"] for row in inputs}
+    if len(input_ids) != len(inputs) or len(facts_by_id) != len(facts) or input_ids != facts_by_id.keys():
+        raise ValueError("Dev inputs and facts must have the same unique case IDs")
+    if not 1 <= sample_size <= len(inputs):
+        raise ValueError(f"sample_size must be between 1 and the dev case count ({len(inputs)})")
 
     rng = random.Random(seed)
-    by_pathway: dict[str, list[dict[str, Any]]] = {pw: [] for pw in PATHWAYS}
+    strata: dict[str, dict[str, list[dict[str, Any]]]] = {pw: {} for pw in PATHWAYS}
     for row in inputs:
-        by_pathway[row["pathway"]].append(row)
+        fact = facts_by_id[row["case_id"]]
+        if row["pathway"] != fact["pathway"]:
+            raise ValueError(f"Dev input and fact pathways differ for {row['case_id']}")
+        decision = SCORING_CLASS_BY_SCENARIO[fact["scenario_profile"]]
+        strata[row["pathway"]].setdefault(decision, []).append(row)
 
     base_quota, rem = divmod(sample_size, len(PATHWAYS))
     selected: list[dict[str, Any]] = []
     for idx, pw in enumerate(PATHWAYS):
         quota = base_quota + (1 if idx < rem else 0)
-        pool = list(by_pathway[pw])
-        # Stratify by scenario profile internally without exposing profile in output.
-        by_scen: dict[str, list[dict[str, Any]]] = {}
-        for row in pool:
-            scen = str(facts_by_id[row["case_id"]]["scenario_profile"])
-            by_scen.setdefault(scen, []).append(row)
-        for rows_in_scen in by_scen.values():
-            rng.shuffle(rows_in_scen)
-        chosen: list[dict[str, Any]] = []
-        scen_keys = sorted(by_scen.keys())
-        rng.shuffle(scen_keys)
-        while len(chosen) < quota:
-            progressed = False
-            for sk in scen_keys:
-                if by_scen[sk] and len(chosen) < quota:
-                    chosen.append(by_scen[sk].pop())
-                    progressed = True
-            if not progressed:
-                break
-        selected.extend(chosen)
+        by_class = strata[pw]
+        if sum(map(len, by_class.values())) < quota:
+            raise ValueError(f"Dev pathway {pw} has fewer than {quota} cases for the audit")
+        pools = [by_class[label] for label in sorted(by_class)]
+        rng.shuffle(pools)
+        for pool in pools:
+            rng.shuffle(pool)
+        for _ in range(quota):
+            pool = pools.pop(0)
+            selected.append(pool.pop())
+            if pool:
+                pools.append(pool)
 
     rng.shuffle(selected)
     packet_rows = [

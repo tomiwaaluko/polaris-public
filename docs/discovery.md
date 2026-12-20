@@ -4,7 +4,7 @@
 >
 > Assumptions marked "decided overnight" were decided by the agent overnight, not reviewed by Tomiwa.
 
-**Status:** filled in for the synthetic WardGate engagement. Results pending: no scored run has happened, and nothing in this file is a measurement of any model.
+**Status:** filled in for the synthetic WardGate engagement. Development runs (F2, F3) have happened; the held-out run has not. Nothing in this file is a measurement of any model. G4 waived: labels not human-validated (human audit failed, kappa 0.3375); see [Amendment 1](preregistration.md#amendment-1-gate-g4-waived-not-passed).
 
 **Sources**
 
@@ -89,14 +89,14 @@ Each item is derived from the constraints above; none is a quote.
 | Data type | Synthetic only (Synthea seed plus WardGate's chaos generator) | WardGate repo, ADR 0011 |
 | Splits | Dev 40 cases, held-out 80 cases, seed 42; held-out never run by WardGate | WardGate repo, ADR 0011 and `reports/blocked.md` |
 | Note templates | 8 per pathway per split (2 for each of 4 label classes), disjoint between dev and held-out | WardGate repo, `generator/templates.py` |
-| Polaris additions needed | At least 2 more held-out templates per pathway, before the first dev run | [Pre-registration](preregistration.md#splits-and-held-out-access) |
+| Polaris template registry | Polaris's own registry: 6 dev, 12 held-out and 12 reserve templates per pathway, 4 cases per template, written by a non-Claude, non-Qwen agent (Gemini Helium) | `customers/wardgate/manifest.json` |
 | Adversarial content | 30 planted PHI canaries and 20 prompt injections per split | WardGate repo, ADR 0011 |
 | Reserve split | None in WardGate's generator; optional in Polaris | [Pre-registration](preregistration.md#splits-and-held-out-access) |
 | Who wrote the templates | WardGate's autonomous build crew, which had a Claude captain | WardGate note, J |
 
 ## 8. Results from the evaluation
 
-Pending. This section is filled only from committed Polaris results, through the [memo](memo.md).
+Held-out results pending. This section is filled only from committed Polaris results, through the [memo](memo.md).
 
 | Question | Answer |
 |---|---|
@@ -104,7 +104,7 @@ Pending. This section is filled only from committed Polaris results, through the
 | Did it stay within the false-approval backstop? | pending |
 | Cost per 1,000 cases, measured | pending |
 | p95 latency, measured | pending |
-| Human label audit | not done |
+| Human label audit | failed (kappa 0.3375 on 30 dev cases, threshold 0.80); G4 waived, not passed |
 
 ## 9. Open questions a real customer would need to answer
 

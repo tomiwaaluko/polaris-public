@@ -6,6 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
+from analysis.confirmatory import label_gate, load_audit_result
 from analysis.dev_summary import cost_at_standard_price
 from analysis.run_dev import FIXTURE, frozen_inputs, read_rows
 from grader import score_pass
@@ -40,7 +41,7 @@ def route_on_abstain(cheap: list[dict], fallback: list[dict]) -> tuple[list[dict
     return routed, fallbacks_used
 
 
-def summarize(root: Path) -> dict:
+def summarize(root: Path, gate: dict) -> dict:
     cases, current, _ = frozen_inputs()
     facts = read_rows(FIXTURE / "data" / "dev" / "facts.jsonl")
     variants = {}
@@ -83,7 +84,8 @@ def summarize(root: Path) -> dict:
         if any(left[field] != right[field] for field in fields):
             raise ValueError("Replacement timing did not use the optimized configuration")
     return {
-        "scope": "Provisional synthetic dev results; the independent human audit is pending.",
+        **gate,
+        "scope": f"Synthetic dev results. {gate['label_status']}.",
         "configurations": variants,
         "optimized_latency": timing,
         "routing_replay": {
@@ -96,7 +98,7 @@ def summarize(root: Path) -> dict:
             ),
             "live_routed_latency": None,
         },
-        "stage_b": "NOT FROZEN: independent human audit pending.",
+        "stage_b": "NOT FROZEN: the Stage B addendum (G5) is not committed.",
         "heldout": "NOT RUN",
         "spend_ledger": ledger,
     }
@@ -105,8 +107,9 @@ def summarize(root: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--g4-waiver-commit", help="Full SHA of the commit that adds Amendment 1")
     args = parser.parse_args()
-    result = summarize(Path(".polaris"))
+    result = summarize(Path(".polaris"), label_gate(load_audit_result(), args.g4_waiver_commit))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 

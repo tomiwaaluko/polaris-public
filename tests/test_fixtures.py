@@ -11,6 +11,7 @@ import pytest
 
 from customers.wardgate.cli import main as fixture_main
 from customers.wardgate.generator import (
+    SCORING_CLASS_BY_SCENARIO,
     export_blind_dev_audit,
     generate_all_splits,
     verify_manifest,
@@ -21,6 +22,7 @@ from customers.wardgate.templates import (
     TEMPLATE_REGISTRY,
     assign_template_splits,
 )
+from grader.scorer import derive_oracle_records
 
 
 def _load_jsonl(path: Path) -> list[dict]:
@@ -215,8 +217,20 @@ class TestGenerationDeterminismAndIsolation:
         rows = _load_jsonl(audit_out)
         assert len(rows) == 30
         pw_counts = Counter(r["pathway"] for r in rows)
-        assert set(pw_counts.keys()) == set(PATHWAYS)
-        assert all(c >= 8 for c in pw_counts.values())
+        assert pw_counts == dict.fromkeys(PATHWAYS, 10)
+        assert len({row["case_id"] for row in rows}) == 30
+        facts = _load_jsonl(data_dir / "dev" / "facts.jsonl")
+        oracle = {
+            row["case_id"]: row["expected_decision"]
+            for row in derive_oracle_records(facts)
+        }
+        assert {
+            row["case_id"]: SCORING_CLASS_BY_SCENARIO[row["scenario_profile"]] for row in facts
+        } == oracle
+        for pathway in PATHWAYS:
+            counts = Counter(oracle[row["case_id"]] for row in rows if row["pathway"] == pathway)
+            assert set(counts) == {"APPROVE", "DENY", "ESCALATE"}
+            assert sorted(counts.values()) == [3, 3, 4]
 
         allowed_keys = {"audit_id", "case_id", "pathway", "note", "human_decision", "human_criteria", "reviewer_notes"}
         for row in rows:
@@ -229,6 +243,9 @@ class TestGenerationDeterminismAndIsolation:
                 assert forbidden not in row
 
         meta = json.loads(audit_meta.read_text(encoding="utf-8"))
+        assert set(meta) == {
+            "split", "sample_size", "seed", "pathway_counts", "packet_sha256", "human_audit_status", "warning"
+        }
         assert meta["human_audit_status"] == "UNCOMPLETED_PENDING_HUMAN"
         assert "No model or agent" in meta["warning"]
 

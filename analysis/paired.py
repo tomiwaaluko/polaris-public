@@ -67,11 +67,16 @@ def compare(
     *,
     seed: int,
     resamples: int = 10_000,
+    alpha: float = 0.05,
 ) -> dict[str, Any]:
-    """Use the same template resamples for the weighted lift and false-approval delta."""
+    """Use the same template resamples for the weighted lift and false-approval delta.
+
+    ``alpha`` sets only the two-sided lift interval (0.05 / k for the secondary family);
+    the false-approval bounds keep their pre-registered levels.
+    """
     baseline, candidate = _index(baseline_passes), _index(candidate_passes)
-    if baseline.keys() != candidate.keys() or resamples < 1:
-        raise ValueError("A paired comparison requires identical case IDs and at least one resample")
+    if baseline.keys() != candidate.keys() or resamples < 1 or not 0 < alpha < 1:
+        raise ValueError("A paired comparison requires identical case IDs, a resample and a valid level")
 
     clusters: dict[tuple[str, str], list[tuple[float, float, bool]]] = defaultdict(list)
     template_strata: dict[str, str] = {}
@@ -119,7 +124,7 @@ def compare(
         "resamples": resamples,
         "seed": seed,
         "lift_per_100": 100 * fmean(pair[0] for pair in pool),
-        "lift_interval_per_100": [quantile(lift_samples, p) for p in (0.025, 0.975)],
+        "lift_interval_per_100": [quantile(lift_samples, p) for p in (alpha / 2, 1 - alpha / 2)],
         "false_approval_delta": fmean(pair[1] for pair in pool),
         "candidate_templates_with_false_approval": events,
         "false_approval_bootstrap_upper": bootstrap_upper,

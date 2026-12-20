@@ -1,14 +1,16 @@
 # Decision memo: is the cloud option worth it for WardGate's prior-authorization workload? (synthetic)
 
-> **Template. Results pending.** No scored run has happened. Every result below reads `PENDING` until the analysis script fills it from committed results. A cell the script did not produce stays `PENDING`; nobody types a number into this file by hand.
+> **Template.** The confirmatory held-out pass (F4) has run. Its generated memo is [`reports/f4/memo.md`](../reports/f4/memo.md), written by `analysis.memo` from `reports/f4/summary.json`, with Tomiwa's recommendation and the exploratory AI-review checks from `reports/f4/review.json`. Every result below reads `PENDING` until the analysis script fills it from committed results. A cell the script did not produce stays `PENDING`; nobody types a number into this file by hand.
+>
+> **G4 waived: labels not human-validated (human audit failed, kappa 0.3375)**
 >
 > Polaris modeled a prior-authorization customer. All data is synthetic. The decision rule this memo applies was decided by the agent overnight, not reviewed by Tomiwa.
 
 | Item | Value |
 |---|---|
 | Customer | Suncoast Regional Health (synthetic), from WardGate's design. See [discovery](discovery.md). |
-| Pre-registration | [`docs/preregistration.md`](preregistration.md), id `prereg-2026-12-19-wardgate-cloud-option`, Stage A freeze commit `PENDING` |
-| Stage B addendum | `PENDING` (not written; it needs the human label audit first) |
+| Pre-registration | [`docs/preregistration.md`](preregistration.md), id `prereg-2026-12-19-wardgate-cloud-option-v2` ([Amendment 1](preregistration.md#amendment-1-gate-g4-waived-not-passed), commit `d973f3b`); version 1 Stage A freeze commit `cc67a2d` |
+| Stage B addendum | [`docs/stage-b-addendum.md`](stage-b-addendum.md), approved by Tomiwa and committed as `f135588` (gate G5 met) |
 | Predicted winner and why | TODO (Tomiwa) |
 | Memo generated from | commit `PENDING`, results path `PENDING` |
 
@@ -25,7 +27,7 @@
 - **Backstop failed:** do not pilot. The lift may come with more false approvals than the margin allows.
 - **Backstop not established at this size:** do not pilot on this evidence alone. The candidate made no false approvals here, but the study was too small to show the 2-point margin (bound reached: `PENDING`; templates needed: 183 with zero false approvals).
 - **Cost or latency over ceiling:** do not adopt at today's price or speed. Measured cost `PENDING`, measured p95 latency `PENDING`, and what would have to change: `PENDING`.
-- **All four conditions hold:** the synthetic evidence supports a supervised pilot of `PENDING candidate` (shadow mode, or under the customer's clinician review) on the customer's own de-identified cases, under a new pre-registration. This is not a recommendation for autonomous deployment.
+- **All four conditions hold:** the synthetic evidence supports a supervised pilot of `PENDING candidate` (shadow mode, or under the customer's clinician review) on the customer's own de-identified cases, under a new pre-registration. This is not a recommendation for autonomous deployment. It rests on labels that did not pass a human audit.
 
 ## 2. What this memo can and cannot support
 
@@ -135,7 +137,9 @@ Reported with Bonferroni-adjusted intervals (k = `PENDING`). "Better" or "worse"
 
 | Item | Status |
 |---|---|
-| Independent human label audit (30 dev cases, kappa at least 0.80) | **Not done.** Auditor: TODO (Tomiwa). Until it passes, no held-out run happens and every result is provisional. |
+| Independent human label audit (30 dev cases, kappa at least 0.80) | **Failed:** kappa 0.3375 on 30 dev cases of `wardgate-synthetic-v1` (2026-12-19). The auditor reported no domain knowledge, the packet was not stratified by label class as specified, and an AI summary of the policy was given after the first label, so the audit was not fully blind. Not repeated. |
+| Gate G4 | **Waived, not passed** ([Amendment 1](preregistration.md#amendment-1-gate-g4-waived-not-passed), commit `d973f3b`). No result here is human-validated. |
+| Model second read (not an audit) | A non-Claude, non-Qwen model labeled the 30-case round 03 dev packet from the written policy and agreed with the generated labels on 30 of 30. It shows only that another model reaches the same labels from the policy; it does not count toward G4. |
 | WardGate's templates | Written by WardGate's autonomous build crew, which had a Claude captain. This could favor the Claude arms. |
 | Polaris-added held-out templates | Author: `PENDING` (must be a person or a model family outside the arms) |
 | Regex arm | `PENDING`. If ported from WardGate's grader package, it was written by the same crew with sight of WardGate's templates, which could favor the regex arm. |
@@ -147,7 +151,7 @@ Reported with Bonferroni-adjusted intervals (k = `PENDING`). "Better" or "worse"
 | Item | Value |
 |---|---|
 | Held-out touches | None so far |
-| Deviations from the pre-registration | None so far |
+| Deviations from the pre-registration | Amendment 1: G4 waived after the audit failed (version 2, commit `d973f3b`). Others are recorded in the build log and listed here when the memo is generated. |
 | Cumulative API spend | `PENDING` of the $10.00 hard ceiling |
 
 ## 15. When not to use the cloud model
