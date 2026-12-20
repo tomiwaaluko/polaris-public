@@ -1,6 +1,8 @@
 # Polaris release checklist
 
-Everything here is draft material for a public release. The repository is **private**.
+The public release lives at [github.com/tomiwaaluko/polaris-public](https://github.com/tomiwaaluko/polaris-public)
+(this repository); the demo video is hosted on its
+[v0.1.0 GitHub Release](https://github.com/tomiwaaluko/polaris-public/releases/tag/v0.1.0).
 Nothing in this folder may cite held-out or reserve case text, held-out case IDs, raw
 model outputs, message or batch IDs, secrets, or any private `.polaris/` file. Dev cases
 and planted decoys are the only case material allowed.
@@ -28,22 +30,18 @@ narration with the offline Windows speech synthesizer, and joins everything with
 ffmpeg into a video under 300 seconds with embedded subtitles. It fails closed if the
 G4 label, the calibration or the fixture hash does not match.
 
-## Publication blockers
+## Publication status
 
-All of these are decisions for Tomiwa; none are agent-callable.
-
-- **Repository URL.** `tomiwaaluko/polaris` is private. The write-up and demo cite
-  repository paths that only resolve once the repo is public (or the post names the
-  real URL).
-- **Demo hosting.** The video exists only as a local artifact. A hosting destination
-  (and therefore the public URL the write-up links to) is unassigned.
-- **Byline and venue.** Who the post is signed by and where it is published: TODO (Tomiwa).
+- **Repository URL.** Resolved: the release lives at `tomiwaaluko/polaris-public`
+  (a single-import snapshot; the development repository stays private).
+- **Demo hosting.** Resolved: the video is an asset on the v0.1.0 GitHub Release.
+- **Byline and venue.** Byline: Olatomiwa Aluko, published on GitHub.
 - **Held-out publication.** The pre-registration says held-out case text is published
   after the run. This distribution deviates from that: held-out and reserve template
   text and injection payloads are withheld entirely (see `customers/wardgate/`
   and `manifest.json`'s `public_release` note), and raw outputs stay private until
   Tomiwa decides.
 - **Human hand review.** No human hand review of failures has been done; the memo and
-  write-up say so. A review before publication is optional and Tomiwa's call.
-- **Voice pass.** The write-up was drafted by agents. Tomiwa may want a pass in their
-  own voice before publishing.
+  write-up say so. A review is optional and Tomiwa's call.
+- **Voice pass.** The write-up was drafted by agents; it is published as agent-authored
+  material under Tomiwa's delegation.

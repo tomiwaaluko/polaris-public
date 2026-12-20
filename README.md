@@ -4,7 +4,7 @@
 
 ## Status
 
-Stage A of the pre-registration ([`docs/preregistration.md`](docs/preregistration.md)) is frozen: the success criteria, decision rule and sizing rule were decided by the agent overnight, under Tomiwa's delegation, and Tomiwa has not reviewed them. No scored run has happened, so there are no results to report. The discovery doc ([`docs/discovery.md`](docs/discovery.md)) and the memo template ([`docs/memo.md`](docs/memo.md)) are filled in for the synthetic WardGate engagement, with every result marked pending.
+The first engagement ran to completion. Dev-selected Sonnet 5.5 was scored once on the held-out split and the frozen decision rule returned **LIFT BELOW MINIMUM — do not adopt**: the lift over the local baseline was real but below the pre-registered minimum worth paying for, and the false-approval bound was unattainable at the affordable size. Every result carries the exact gate label **G4 waived, not passed: labels are not human-validated**. Read the [release write-up](docs/release/write-up.md), the [WardGate decision memo](reports/f4/memo.md) and the [second-customer memo](customers/invoice/memo.md); the ~4.4-minute demo is on the [v0.1.0 release](https://github.com/tomiwaaluko/polaris-public/releases/tag/v0.1.0).
 
 ## Public snapshot
 
