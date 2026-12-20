@@ -1,6 +1,6 @@
 # Decision memo: is the cloud option worth it for WardGate's prior-authorization workload? (synthetic)
 
-> **Template. Held-out results pending.** Development runs (F2, F3) have happened; no held-out case has been run. Every result below reads `PENDING` until the analysis script fills it from committed results. A cell the script did not produce stays `PENDING`; nobody types a number into this file by hand.
+> **Template.** The confirmatory held-out pass (F4) has run. Its generated memo is [`reports/f4/memo.md`](../reports/f4/memo.md), written by `analysis.memo` from `reports/f4/summary.json`. Every result below reads `PENDING` until the analysis script fills it from committed results. A cell the script did not produce stays `PENDING`; nobody types a number into this file by hand.
 >
 > **G4 waived: labels not human-validated (human audit failed, kappa 0.3375)**
 >
@@ -10,7 +10,7 @@
 |---|---|
 | Customer | Suncoast Regional Health (synthetic), from WardGate's design. See [discovery](discovery.md). |
 | Pre-registration | [`docs/preregistration.md`](preregistration.md), id `prereg-2026-12-19-wardgate-cloud-option-v2` ([Amendment 1](preregistration.md#amendment-1-gate-g4-waived-not-passed), commit `d973f3b`); version 1 Stage A freeze commit `cc67a2d` |
-| Stage B addendum | `PENDING`: a draft is in [`docs/stage-b-addendum.md`](stage-b-addendum.md), not reviewed or committed, so gate G5 is not met |
+| Stage B addendum | [`docs/stage-b-addendum.md`](stage-b-addendum.md), approved by Tomiwa and committed as `f135588` (gate G5 met) |
 | Predicted winner and why | TODO (Tomiwa) |
 | Memo generated from | commit `PENDING`, results path `PENDING` |
 

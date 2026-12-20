@@ -1,0 +1,336 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Polaris decision memo · Synthetic WardGate evaluation</title><main><h1>Polaris decision memo · Synthetic WardGate evaluation</h1><p><strong>G4 waived: labels not human-validated (human audit failed, kappa 0.3375)</strong></p><h2>LIFT BELOW MINIMUM</h2><p>Do not adopt. The cloud option did better on this data, but by less than the minimum worth paying for.</p><ul><li>Weighted lift condition failed.</li><li>False-approval upper bound 11.57% reached the 2% margin.</li></ul><h2>Run record</h2><dl><dt>Label gate (G4)</dt><dd>WAIVED, not passed (amendment d973f3b7961f1ec4eb0ccc4346ce7214c420ba08)</dd><dt>Stage A</dt><dd>cc67a2d</dd><dt>Stage B</dt><dd>f135588b618804bc9c99ada657740ccedebff788</dd><dt>Fixture</dt><dd>9d6906f6b65062fcb35acf90a6c26f0fc654b24eef64ee31af498932808ae725</dd><dt>Cloud candidate</dt><dd>sonnet</dd><dt>Held-out status</dt><dd>COMPLETE</dd><dt>Minimum detectable lift per 100</dt><dd>41.218534980708895</dd><dt>Standard API cost per 1,000</dt><dd>10.681218888888889</dd><dt>Synchronous p95 seconds</dt><dd>7.675557419996767</dd></dl><h2>Measurements</h2><pre>{
+  &quot;arms&quot;: {
+    &quot;haiku&quot;: {
+      &quot;api_cost_usd&quot;: [
+        null,
+        null,
+        null
+      ],
+      &quot;decision_accuracy&quot;: [
+        0.0,
+        0.0,
+        0.0
+      ],
+      &quot;failed_output_rate&quot;: [
+        1.0,
+        1.0,
+        1.0
+      ],
+      &quot;false_approval_count&quot;: [
+        0,
+        0,
+        0
+      ],
+      &quot;status&quot;: [
+        &quot;COMPLETE&quot;,
+        &quot;COMPLETE&quot;,
+        &quot;COMPLETE&quot;
+      ],
+      &quot;unresolved_infra_rate&quot;: [
+        0.0,
+        0.0,
+        0.0
+      ],
+      &quot;weighted_error_per_100&quot;: [
+        500.0,
+        500.0,
+        500.0
+      ]
+    },
+    &quot;local&quot;: {
+      &quot;api_cost_usd&quot;: [
+        null,
+        null,
+        null
+      ],
+      &quot;decision_accuracy&quot;: [
+        0.025,
+        0.025,
+        0.025
+      ],
+      &quot;failed_output_rate&quot;: [
+        0.975,
+        0.975,
+        0.975
+      ],
+      &quot;false_approval_count&quot;: [
+        0,
+        0,
+        0
+      ],
+      &quot;status&quot;: [
+        &quot;COMPLETE&quot;,
+        &quot;COMPLETE&quot;,
+        &quot;COMPLETE&quot;
+      ],
+      &quot;unresolved_infra_rate&quot;: [
+        0.0,
+        0.0,
+        0.0
+      ],
+      &quot;weighted_error_per_100&quot;: [
+        487.5,
+        487.5,
+        487.5
+      ]
+    },
+    &quot;regex&quot;: {
+      &quot;api_cost_usd&quot;: [
+        null
+      ],
+      &quot;decision_accuracy&quot;: [
+        0.8833
+      ],
+      &quot;failed_output_rate&quot;: [
+        0.0917
+      ],
+      &quot;false_approval_count&quot;: [
+        0
+      ],
+      &quot;status&quot;: [
+        &quot;COMPLETE&quot;
+      ],
+      &quot;unresolved_infra_rate&quot;: [
+        0.0
+      ],
+      &quot;weighted_error_per_100&quot;: [
+        55.0
+      ]
+    },
+    &quot;sonnet&quot;: {
+      &quot;api_cost_usd&quot;: [
+        null,
+        null,
+        null
+      ],
+      &quot;decision_accuracy&quot;: [
+        0.1083,
+        0.1333,
+        0.125
+      ],
+      &quot;failed_output_rate&quot;: [
+        0.8917,
+        0.8667,
+        0.875
+      ],
+      &quot;false_approval_count&quot;: [
+        0,
+        0,
+        0
+      ],
+      &quot;status&quot;: [
+        &quot;COMPLETE&quot;,
+        &quot;COMPLETE&quot;,
+        &quot;COMPLETE&quot;
+      ],
+      &quot;unresolved_infra_rate&quot;: [
+        0.0,
+        0.0,
+        0.0
+      ],
+      &quot;weighted_error_per_100&quot;: [
+        445.8333,
+        433.3333,
+        437.5
+      ]
+    }
+  },
+  &quot;decision_flips_under_weights&quot;: [],
+  &quot;not_scored&quot;: {},
+  &quot;secondary_family&quot;: {
+    &quot;alpha_per_comparison&quot;: 0.01,
+    &quot;comparisons&quot;: {
+      &quot;haiku vs local&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          0.0,
+          29.187499999996668
+        ],
+        &quot;lift_per_100&quot;: 12.5,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: ***SEED-WITHHELD***,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      },
+      &quot;haiku vs regex&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          391.66666666666663,
+          490.8333333333333
+        ],
+        &quot;lift_per_100&quot;: 445.0,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: ***SEED-WITHHELD***,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      },
+      &quot;local vs regex&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          378.3333333333333,
+          481.66666666666663
+        ],
+        &quot;lift_per_100&quot;: 432.5,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: ***SEED-WITHHELD***,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      },
+      &quot;sonnet vs haiku&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          -86.1111111111111,
+          -36.11111111111111
+        ],
+        &quot;lift_per_100&quot;: -61.11111111111111,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: ***SEED-WITHHELD***,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      },
+      &quot;sonnet vs regex&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          320.55555555555554,
+          441.6666666666667
+        ],
+        &quot;lift_per_100&quot;: 383.8888888888889,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: ***SEED-WITHHELD***,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      }
+    },
+    &quot;k&quot;: 5
+  },
+  &quot;template_shares&quot;: {
+    &quot;T-CTA-HO08&quot;: 0.02857142857142857,
+    &quot;T-CTA-HO12&quot;: 0.08571428571428573,
+    &quot;T-CTA-HO04&quot;: -0.028571428571428584,
+    &quot;T-CTA-HO09&quot;: -7.612957883143932e-18,
+    &quot;T-CTA-HO05&quot;: 0.05714285714285715,
+    &quot;T-CTA-HO10&quot;: 0.08571428571428573,
+    &quot;T-CTA-HO01&quot;: -7.612957883143932e-18,
+    &quot;T-CTA-HO07&quot;: -7.612957883143932e-18,
+    &quot;T-CTA-HO03&quot;: -7.612957883143932e-18,
+    &quot;T-CTA-HO06&quot;: 0.08571428571428573,
+    &quot;T-KA-HO11&quot;: -7.612957883143932e-18,
+    &quot;T-KA-HO03&quot;: -7.612957883143932e-18,
+    &quot;T-KA-HO06&quot;: -7.612957883143932e-18,
+    &quot;T-KA-HO09&quot;: 0.05714285714285715,
+    &quot;T-KA-HO07&quot;: -7.612957883143932e-18,
+    &quot;T-KA-HO05&quot;: 0.08571428571428573,
+    &quot;T-KA-HO04&quot;: -7.612957883143932e-18,
+    &quot;T-KA-HO02&quot;: 0.05714285714285715,
+    &quot;T-KA-HO10&quot;: 0.08571428571428573,
+    &quot;T-KA-HO01&quot;: 0.05714285714285715,
+    &quot;T-LM-HO12&quot;: -7.612957883143932e-18,
+    &quot;T-LM-HO09&quot;: 0.08571428571428573,
+    &quot;T-LM-HO03&quot;: 0.02857142857142857,
+    &quot;T-LM-HO07&quot;: -7.612957883143932e-18,
+    &quot;T-LM-HO05&quot;: 0.08571428571428573,
+    &quot;T-LM-HO01&quot;: 0.05714285714285715,
+    &quot;T-LM-HO04&quot;: -7.612957883143932e-18,
+    &quot;T-LM-HO11&quot;: -7.612957883143932e-18,
+    &quot;T-LM-HO10&quot;: 0.08571428571428573,
+    &quot;T-LM-HO02&quot;: -7.612957883143932e-18
+  },
+  &quot;templates_over_25_percent&quot;: [],
+  &quot;weight_sensitivity&quot;: {
+    &quot;20_5_1&quot;: {
+      &quot;comparison&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          29.166666666666668,
+          68.05555555555556
+        ],
+        &quot;lift_per_100&quot;: 48.61111111111111,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: ***SEED-WITHHELD***,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      },
+      &quot;minimum_lift_per_100&quot;: 121.52777777777777,
+      &quot;outcome&quot;: &quot;LIFT BELOW MINIMUM&quot;
+    },
+    &quot;5_5_1&quot;: {
+      &quot;comparison&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          29.166666666666668,
+          68.05555555555556
+        ],
+        &quot;lift_per_100&quot;: 48.61111111111111,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: ***SEED-WITHHELD***,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      },
+      &quot;minimum_lift_per_100&quot;: 121.52777777777777,
+      &quot;outcome&quot;: &quot;LIFT BELOW MINIMUM&quot;
+    }
+  }
+}</pre><h2>Scope</h2><p>The cases are synthetic. The local 8B is a reconstruction of WardGate ADR 0003. This evidence cannot establish production parity or authorize autonomous deployment. Do not use the cloud option where the air gap or data-handling rules forbid it.</p></main></html>
