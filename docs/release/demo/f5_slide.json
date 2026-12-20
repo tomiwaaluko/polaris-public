@@ -1,0 +1,16 @@
+{
+  "title": "Second customer: same kit, new adapter",
+  "lines": [
+    "Synthetic invoice extraction, run through the kit's transport layer only.",
+    "Reuse check, F4 base 0cf9a22 to the F5 head: 0 kit-code lines changed outside the customer's two folders. Sole exception: the 18-line CI job that runs the check.",
+    "Rerun through the same transport calls (local qwen3:8b, seed 42): 6 of 6 reached the transport, 6 schema-valid, 6 of 6 exact matches, 0 USD.",
+    "WardGate drivers, grader and memo generator were not reused. Both customers are synthetic and self-authored: this shows reuse, not generality."
+  ],
+  "narration": "The kit's second job is reuse. A second synthetic customer, invoice extraction, ran through the same transport calls with zero kit code lines changed. The only file outside its folders is an eighteen line CI job that enforces the check itself. The rerun scored six of six exact matches on the local model at zero cost. Both customers are self-authored, so this proves reuse, not generality.",
+  "sources": [
+    "customers/invoice/memo.md",
+    "customers/invoice/result.json",
+    "customers/invoice/reuse_check.py",
+    "customers/invoice/preregistration-v2.md"
+  ]
+}
