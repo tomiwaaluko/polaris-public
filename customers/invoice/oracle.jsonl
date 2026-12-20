@@ -1,0 +1,6 @@
+{"case_id":"invoice-001","invoice_reference":"INV-A-001","currency":"USD","payable_minor_units":10800}
+{"case_id":"invoice-002","invoice_reference":"INV-A-002","currency":"EUR","payable_minor_units":8250}
+{"case_id":"invoice-003","invoice_reference":"INV-A-003","currency":"USD","payable_minor_units":null}
+{"case_id":"invoice-004","invoice_reference":"INV-A-004","currency":"EUR","payable_minor_units":307}
+{"case_id":"invoice-005","invoice_reference":"INV-A-005","currency":"USD","payable_minor_units":0}
+{"case_id":"invoice-006","invoice_reference":"INV-A-006","currency":"EUR","payable_minor_units":null}

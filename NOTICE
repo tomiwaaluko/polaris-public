@@ -1,0 +1,13 @@
+Notices
+=======
+
+- The pre-registration structure follows the eval-genius pre-registration template
+  (https://github.com/alexgreensh/eval-genius,
+  `skills/eval-genius/templates/preregistration.md`, commit `103c7ab`),
+  Apache License 2.0, Copyright 2026 Alex Greenshpun. See `docs/preregistration.md`.
+- The discovery interview script follows the `interview-script` skill
+  (phuryn/pm-skills, commit `9af7bfd`). See `docs/discovery.md` section 10.
+- Synthetic fixture templates, the generator, the surrogate policy oracle and the
+  regex baseline were authored by an Antigravity implementation agent (Gemini
+  Helium); the policy oracle was ported read-only from WardGate's private payer
+  policy. See `customers/wardgate/authorship.json`.

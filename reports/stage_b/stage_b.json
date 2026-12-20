@@ -1,0 +1,443 @@
+{
+  "approval": "I approve the Stage B addendum and the projected spend. Go ahead with F4.",
+  "arm_configurations": {
+    "haiku": "haiku",
+    "sonnet": "sonnet"
+  },
+  "budget_path": {
+    "candidate_last_repeat_fits_if_each_earlier_repeat_costs_at_most_usd": 1.73861971125,
+    "expected_remaining_usd": 3.280238480833333,
+    "peak_commitment_usd": 3.116412527777778,
+    "peak_step": "sonnet held-out repeat 3",
+    "worst_case_first_refused": "sonnet held-out repeat 3",
+    "worst_case_remaining_usd": 1.6464406724999998
+  },
+  "candidate": "sonnet",
+  "candidate_vs_local_dev": {
+    "candidate_templates_with_false_approval": 0,
+    "case_count": 72,
+    "false_approval_bootstrap_upper": 0.0,
+    "false_approval_delta": 0.0,
+    "false_approval_template_upper": 0.18530196813785224,
+    "false_approval_upper": 0.18530196813785224,
+    "lift_interval_per_100": [
+      9.25925925925926,
+      67.12962962962963
+    ],
+    "lift_per_100": 39.35185185185185,
+    "resamples": 10000,
+    "seed": "withheld",
+    "template_count": 18,
+    "templates_by_stratum": {
+      "CT_ANGIOGRAPHY": 6,
+      "KNEE_ARTHROPLASTY": 6,
+      "LUMBAR_MRI": 6
+    }
+  },
+  "cases_per_template": {
+    "dev": 4,
+    "heldout": 4
+  },
+  "chosen_option": "Option B, freeze now (2026-12-19, 22:11 UTC approval in the orchestrating T3 thread). Candidate sonnet; Haiku is scored as its 1,024-token base; haiku-cap-3072 stays at 1 of 3 dev repeats and no further tuning runs. The approved projected spend is Option B's.",
+  "completion_option": {
+    "haiku-cap-3072": {
+      "dev_cost_usd": 0.071082695,
+      "dev_reserve_usd": 0.190948725,
+      "opus_still_dropped": true,
+      "paid_arms": [
+        "sonnet",
+        "haiku-cap-3072"
+      ],
+      "projected_usd": {
+        "30": 2.106127404166667,
+        "36": 2.5273528850000004
+      }
+    }
+  },
+  "draw_coverage": {
+    "meets_two_per_class": true,
+    "templates_per_class": {
+      "CT_ANGIOGRAPHY": {
+        "APPROVE": 8,
+        "DENY": 6,
+        "ESCALATE": 9
+      },
+      "KNEE_ARTHROPLASTY": {
+        "APPROVE": 8,
+        "DENY": 7,
+        "ESCALATE": 8
+      },
+      "LUMBAR_MRI": {
+        "APPROVE": 7,
+        "DENY": 7,
+        "ESCALATE": 9
+      }
+    }
+  },
+  "fixture_hashes": {
+    "dev": {
+      "clusters.jsonl": "6c99da436421482271e2a73429257a3fc5cab1fe54c28447c4da92468f4c2e56",
+      "facts.jsonl": "f51d54823a24380840b706045ae7524468d667e4779332f48d7e320520d0b2f8",
+      "inputs.jsonl": "569ccd33dcc8d39e6ccdfbbf2062496c09fa7de6bb6a2ac0200f46acc617b376"
+    },
+    "heldout": {
+      "withheld": true
+    },
+    "reserve": {
+      "withheld": true
+    }
+  },
+  "frozen_configurations": {
+    "haiku": {
+      "config": {
+        "cache": "5m",
+        "effort": "low",
+        "input_token_bound": null,
+        "max_tokens": 1024,
+        "model": "claude-haiku-5-5",
+        "thinking": "adaptive",
+        "timeout_s": 120.0
+      },
+      "sha256": "6652c33f6f9a8039345386d295a43bc060e141f865c0e0a1b64bba20aaa66845"
+    },
+    "haiku-cap-3072": {
+      "config": {
+        "cache": "5m",
+        "effort": "low",
+        "input_token_bound": null,
+        "max_tokens": 3072,
+        "model": "claude-haiku-5-5",
+        "thinking": "adaptive",
+        "timeout_s": 120.0
+      },
+      "sha256": "71c302cdf6cd45f1656f65ea7c7bfc2a1872e8f9d2a8104c5b8bd85d70458428"
+    },
+    "opus": {
+      "config": {
+        "cache": "5m",
+        "effort": "low",
+        "input_token_bound": null,
+        "max_tokens": 1024,
+        "model": "claude-opus-5-5",
+        "thinking": "adaptive",
+        "timeout_s": 120.0
+      },
+      "sha256": "610c724ba92a60849053b75055038b96c0e5d8edff38f2eaa99bbd7dd155e1ab"
+    },
+    "sonnet": {
+      "config": {
+        "cache": "5m",
+        "effort": "low",
+        "input_token_bound": null,
+        "max_tokens": 1024,
+        "model": "claude-sonnet-5-5",
+        "thinking": "adaptive",
+        "timeout_s": 120.0
+      },
+      "sha256": "9050f7c875aadd96fbedbcc1d2ebc9430ed675116d055df8c08b59d3629bffe6"
+    }
+  },
+  "g4_waiver_commit": "d973f3b7961f1ec4eb0ccc4346ce7214c420ba08",
+  "hardest_criterion": {
+    "criterion": null,
+    "false_approvals_with_criterion_wrong": {
+      "acute_cardiopulmonary_indication": 0,
+      "conservative_therapy_weeks": 0,
+      "encounter_cancelled": 0,
+      "failed_conservative_management": 0,
+      "knee_osteoarthritis": 0,
+      "lumbar_pain_or_radiculopathy": 0,
+      "neurological_red_flag": 0,
+      "radiographic_severity": 0,
+      "supporting_clinical_or_lab": 0,
+      "urgent": 0
+    },
+    "pooled_field_accuracy": {
+      "acute_cardiopulmonary_indication": 0.24479166666666666,
+      "conservative_therapy_weeks": 0.15625,
+      "encounter_cancelled": 0.1875,
+      "failed_conservative_management": 0.16145833333333334,
+      "knee_osteoarthritis": 0.16145833333333334,
+      "lumbar_pain_or_radiculopathy": 0.15625,
+      "neurological_red_flag": 0.15625,
+      "radiographic_severity": 0.16145833333333334,
+      "supporting_clinical_or_lab": 0.24479166666666666,
+      "urgent": 0.1875
+    },
+    "tied": [
+      "conservative_therapy_weeks",
+      "lumbar_pain_or_radiculopathy",
+      "neurological_red_flag"
+    ]
+  },
+  "heldout_configurations": [
+    "sonnet",
+    "haiku",
+    "local",
+    "regex"
+  ],
+  "heldout_draw": {
+    "drawn_template_count": 30,
+    "seed": "withheld",
+    "templates": "withheld (drawn template ids recorded in the private repository)"
+  },
+  "human_audit": {
+    "case_count": 30,
+    "cohens_kappa": 0.3375,
+    "min_cases": 30,
+    "packet_sha256": "7bc64d438182217f65ed95c63f45cebc2b15c7f2bf58071db21f6bb7f5e429ed",
+    "passed": false,
+    "threshold": 0.8
+  },
+  "human_audit_passed": false,
+  "human_audit_result_sha256": "7411f73ecefe7c086c73cb3a98ed920bc8b49959deff0a51e2c2ce11daa80bbb",
+  "label_gate": "WAIVED",
+  "label_status": "G4 waived: labels not human-validated (human audit failed, kappa 0.3375)",
+  "ledger": {
+    "batch_reserves": [
+      {
+        "model": "claude-haiku-5-5",
+        "requests": 72,
+        "reserved_picousd": 54923962500,
+        "reserved_usd": "0.0549239625"
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "requests": 72,
+        "reserved_picousd": 1098479250000,
+        "reserved_usd": "1.09847925"
+      },
+      {
+        "model": "claude-opus-5-5",
+        "requests": 72,
+        "reserved_picousd": 2196958500000,
+        "reserved_usd": "2.1969585"
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "requests": 72,
+        "reserved_picousd": 54923962500,
+        "reserved_usd": "0.0549239625"
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "requests": 72,
+        "reserved_picousd": 1098479250000,
+        "reserved_usd": "1.09847925"
+      },
+      {
+        "model": "claude-opus-5-5",
+        "requests": 72,
+        "reserved_picousd": 2196958500000,
+        "reserved_usd": "2.1969585"
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "requests": 72,
+        "reserved_picousd": 54923962500,
+        "reserved_usd": "0.0549239625"
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "requests": 72,
+        "reserved_picousd": 1098479250000,
+        "reserved_usd": "1.09847925"
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "requests": 72,
+        "reserved_picousd": 95474362500,
+        "reserved_usd": "0.0954743625"
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "requests": 72,
+        "reserved_picousd": 88544610000,
+        "reserved_usd": "0.08854461"
+      }
+    ],
+    "held_reservations": [
+      {
+        "kind": "sync",
+        "reserved_usd": "0.00265375",
+        "state": "reserved"
+      }
+    ],
+    "held_usd": "0.00265375",
+    "remaining_usd": "5.3080381725",
+    "spent_usd": "4.6893080775"
+  },
+  "local_dev_weighted_errors_per_100": 486.1111,
+  "local_pin": {
+    "config": {
+      "compose_file": "withheld (private repository path)",
+      "model": "qwen3:8b-q4_K_M",
+      "num_ctx": 6144,
+      "seed": 42,
+      "service": "ollama",
+      "timeout_s": 120.0
+    },
+    "draft_pr25_commit": null,
+    "harness_commit": "1b4da66acc9c0e744494dd7d9b13f0efa44d7a99",
+    "model_id": "qwen3:8b-q4_K_M, ollama list id 500a1f067a9f, weights layer sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+    "ollama_image": "ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd",
+    "provenance": "read 2026-12-19 after the dev runs, not recorded at run time; the local Ollama container started 10:23 UTC with 0 restarts, the F2 local outputs were written 12:27 to 13:37 UTC, and the model manifest is unchanged since 2026-12-10"
+  },
+  "minimum_lift_D_per_100": 121.527775,
+  "minimum_lift_D_sensitivity_per_100": {
+    "20_5_1": 121.52777777777777,
+    "5_5_1": 121.52777777777777
+  },
+  "opus": {
+    "dev_repeats_used": 2,
+    "half_width_per_100": null,
+    "k_opus": 0,
+    "k_opus_initial": 30,
+    "k_opus_req": 30,
+    "s_opus_up": 125.63749474344807
+  },
+  "price_snapshot_date": "2026-12-19",
+  "projection": {
+    "dev_batch_cost_per_case_usd": {
+      "haiku": 0.0002760528472222222,
+      "sonnet": 0.005356724074074074
+    },
+    "heldout_requests_per_batch": 120,
+    "k_afford": 30,
+    "k_opus": 0,
+    "paid_arms": [
+      "sonnet",
+      "haiku"
+    ],
+    "projected_usd": 2.027799691666667,
+    "projected_with_margin_usd": 2.5347496145833337,
+    "reductions": [
+      "Dropped Opus from held-out: not scored on held-out: budget."
+    ],
+    "remaining_usd": 5.3080381725,
+    "reserve_per_repeat_usd": {
+      "haiku": {
+        "dev_batch_usd": 0.0549239625,
+        "heldout_batch_at_dev_max_usd": 0.092532,
+        "heldout_batch_estimate_usd": 0.0915399375
+      },
+      "sonnet": {
+        "dev_batch_usd": 1.09847925,
+        "heldout_batch_at_dev_max_usd": 1.85064,
+        "heldout_batch_estimate_usd": 1.83079875
+      }
+    },
+    "status": "FITS"
+  },
+  "raised_max_tokens_not_run": {
+    "opus": {
+      "pre_f4_room_usd": 1.3080381724999999,
+      "reserve_per_repeat_usd": 3.8189745,
+      "truncation_rate": 0.2986111111111111
+    },
+    "sonnet": {
+      "pre_f4_room_usd": 1.3080381724999999,
+      "reserve_per_repeat_usd": 1.90948725,
+      "truncation_rate": 0.8842592592592593
+    }
+  },
+  "regex_dev_weighted_errors_per_100": 62.5,
+  "reserve_formula_check": {
+    "batches": 10,
+    "matched": 10
+  },
+  "secondary_family_k": 5,
+  "selection_seed": "withheld",
+  "selection_trace": {
+    "haiku": {
+      "complete_repeats": 3,
+      "dev_weighted_errors_per_100": 500.0,
+      "expected_repeats": 3,
+      "p95_seconds": 4.954647299993667,
+      "paired_vs_candidate_per_100": [
+        -78.7037037037037,
+        -27.77777777777778
+      ],
+      "selection": "eligible",
+      "standard_cost_per_1000": 0.5521056944444445,
+      "truncation_rate": 1.0
+    },
+    "haiku-cap-3072": {
+      "complete_repeats": 1,
+      "dev_weighted_errors_per_100": null,
+      "expected_repeats": 3,
+      "p95_seconds": 9.901215819983916,
+      "selection": "excluded: incomplete dev repeats",
+      "standard_cost_per_1000": 0.9872596527777778,
+      "truncation_rate": 0.027777777777777776
+    },
+    "opus": {
+      "complete_repeats": 2,
+      "dev_weighted_errors_per_100": null,
+      "expected_repeats": 3,
+      "p95_seconds": 8.10548236000759,
+      "selection": "excluded: incomplete dev repeats",
+      "standard_cost_per_1000": 19.747411111111113,
+      "truncation_rate": 0.2986111111111111
+    },
+    "sonnet": {
+      "complete_repeats": 3,
+      "dev_weighted_errors_per_100": 446.7592333333334,
+      "expected_repeats": 3,
+      "p95_seconds": 7.675557419996767,
+      "selection": "candidate",
+      "standard_cost_per_1000": 10.713448148148148,
+      "truncation_rate": 0.8842592592592593
+    }
+  },
+  "sizing": {
+    "binding_caps": [],
+    "formula_k": 4,
+    "k_afford": 30,
+    "k_fa": 183,
+    "k_lift": 4,
+    "k_min": 30,
+    "k_pool": 36,
+    "k_pool_per_pathway": {
+      "CT_ANGIOGRAPHY": 12,
+      "KNEE_ARTHROPLASTY": 12,
+      "LUMBAR_MRI": 12
+    },
+    "k_run": 30,
+    "k_run_per_pathway": {
+      "CT_ANGIOGRAPHY": 10,
+      "KNEE_ARTHROPLASTY": 10,
+      "LUMBAR_MRI": 10
+    },
+    "k_target": 30,
+    "pi_hat": 0.0,
+    "power_trace": {
+      "4": 1.0
+    },
+    "s": 67.74890899174342,
+    "s_up": 80.62971927232154,
+    "smallest_detectable_lift_per_100": 41.218534980708895,
+    "smallest_false_approval_margin": 0.11570330822202782
+  },
+  "stage_a": {
+    "v1_freeze_commit": "cc67a2d",
+    "v2_amendment_commit": "d973f3b7961f1ec4eb0ccc4346ce7214c420ba08"
+  },
+  "status": "FROZEN: Stage B approved by Tomiwa; G5 is met once this file is committed",
+  "unfinished_dev_configurations": {
+    "haiku-cap-3072": {
+      "fits": true,
+      "measured_cost_per_repeat_usd": 0.0355413475,
+      "missing_repeats": 2,
+      "pre_f4_room_usd": 1.3080381724999999,
+      "reserve_per_repeat_usd": 0.0954743625
+    },
+    "opus": {
+      "fits": false,
+      "measured_cost_per_repeat_usd": 0.7109068000000001,
+      "missing_repeats": 1,
+      "pre_f4_room_usd": 1.3080381724999999,
+      "reserve_per_repeat_usd": 2.1969585
+    }
+  }
+}

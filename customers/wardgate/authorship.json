@@ -1,0 +1,18 @@
+{
+  "fixture_version": "wardgate-synthetic-v1",
+  "authored_date": "2026-12-19",
+  "templates_author": "Antigravity implementation agent (Gemini Helium)",
+  "generator_author": "Antigravity implementation agent (Gemini Helium)",
+  "policy_oracle_author": "Antigravity implementation agent (Gemini Helium, ported read-only from WardGate's private payer policy)",
+  "regex_baseline_author": "Antigravity implementation agent (Gemini Helium, in adapters/wardgate/regex_baseline.py)",
+  "llm_paraphrase_used": false,
+  "model_families_under_test_used_for_generation": false,
+  "synthetic_only": true,
+  "human_audit_status": "UNCOMPLETED_PENDING_HUMAN",
+  "disclosures": [
+    "No model under test (neither Claude nor Ollama qwen3/llama3.1) generated, paraphrased, or labeled any fixture text.",
+    "Template wording and the regex baseline rules were authored by the same Antigravity agent (Gemini Helium); this could favor the regex baseline on phrasing patterns and must be disclosed in the memo's 'Label and data independence' section.",
+    "Because an agent authored the templates rather than a human clinician, wording diversity is lower than real hospital notes; synthetic results must be confirmed on de-identified customer cases before any production decision.",
+    "No human blind audit has been completed yet. export-blind-audit emits an answer-free dev packet marked UNCOMPLETED_PENDING_HUMAN."
+  ]
+}

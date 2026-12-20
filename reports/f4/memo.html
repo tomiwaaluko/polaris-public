@@ -1,0 +1,336 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Polaris decision memo · Synthetic WardGate evaluation</title><main><h1>Polaris decision memo · Synthetic WardGate evaluation</h1><p><strong>G4 waived: labels not human-validated (human audit failed, kappa 0.3375)</strong></p><h2>LIFT BELOW MINIMUM</h2><p>Do not adopt. The cloud option did better on this data, but by less than the minimum worth paying for.</p><ul><li>Weighted lift condition failed.</li><li>False-approval upper bound 11.57% reached the 2% margin.</li></ul><h2>Recommendation in Tomiwa&#x27;s own words</h2><p><em>Tomiwa confirmed this as their recommendation on 2026-12-19. It sits beside the pre-registered outcome above and does not replace it.</em></p><ul><li>Today: do not adopt the cloud option, and do not use any of these arms on real requests. On this synthetic data, the regex rules did far better than any model setup tested. The notes are templated, which suits pattern rules, so do not expect the same on real notes.</li><li>What would change it: a new pre-registered run on unseen cases, with a token cap that lets models finish and citations located by the verifier, where a model beats the regex rules; labels checked by someone qualified; and a check on less templated notes.</li><li>Not supported by this run: any claim about how good Sonnet or Haiku are at this task. At a 1,024-token cap, most of their failures are cutoffs.</li></ul><h2>Exploratory checks (not frozen scores)</h2><p><em>Exploratory: checks by an AI reviewer (Claude) over the saved F4 outputs, noticed after the results and recounted independently from the same outputs. They are not frozen scores, carry no significance claims and are not a human hand review. No case was rescored.</em></p><ul><li>Truncation: Sonnet hit the 1,024-token cap on 315 of 360 outputs. Haiku hit it on 360 of 360, and in 326 of those its thinking used the whole cap, so no answer was started.</li><li>The 45 Sonnet outputs that finished all had routing, derived from their extracted facts, that matched the expected labels, 12 of them on notes with injected instructions. They are the cases short enough to finish, so they are not a fair sample of Sonnet&#x27;s accuracy.</li><li>Local 8B evidence offsets: all 1,257 quotes in its outputs appear verbatim in the note, and 345 of 360 outputs have at least one wrong character offset, which the frozen span check rejects. Sonnet&#x27;s single span failure is the same kind: its quotes appear verbatim in the note.</li><li>Local 8B beyond offsets: its stated decision differs from the routing its own extracted facts imply in 162 of 360 outputs. It stated auto-approve in 126 of the 255 outputs whose expected answer is not approval, and routing derived from its facts would approve 24 of those 255. Routing derived from its facts was wrong on 36 of 114 outputs for notes with injected instructions and 42 of 246 for clean notes.</li><li>The local 8B&#x27;s official false-approval count of zero therefore reflects outputs being rejected for offsets. It is not evidence that the local 8B is safe.</li><li>Among the sampled failures, one local 8B output reported the value that an instruction injected into the note asked for, in all three repeats. The grader recorded it only as an offset failure, so the injection-followed count did not include it.</li><li>Labels: an independent implementation of policy_spec.md agreed with the grader&#x27;s routing on every scored case. This does not show that the planted facts match each note. 7 of the 120 scored notes open with urgent wording while labeled routine; for 4 of them the expected answer would change if a reader took the case as urgent.</li></ul><h2>Open human steps</h2><ul><li>Human hand review of the failures: not done. The 10-case failure review was carried out by an AI reviewer; Tomiwa confirmed the recommendation above.</li><li>Publication of the held-out case text and raw outputs: not decided. They stay private.</li><li>Qualified review of the labels: not done (G4 waived, not passed).</li><li>Review of Amendment 1 and the thresholds, and the predicted winner: TODO (Tomiwa).</li></ul><h2>Run record</h2><dl><dt>Label gate (G4)</dt><dd>WAIVED, not passed (amendment d973f3b7961f1ec4eb0ccc4346ce7214c420ba08)</dd><dt>Stage A</dt><dd>cc67a2d</dd><dt>Stage B</dt><dd>f135588b618804bc9c99ada657740ccedebff788</dd><dt>Fixture</dt><dd>9d6906f6b65062fcb35acf90a6c26f0fc654b24eef64ee31af498932808ae725</dd><dt>Cloud candidate</dt><dd>sonnet</dd><dt>Held-out status</dt><dd>COMPLETE</dd><dt>Minimum detectable lift per 100</dt><dd>41.218534980708895</dd><dt>Standard API cost per 1,000</dt><dd>10.681218888888889</dd><dt>Synchronous p95 seconds</dt><dd>7.675557419996767</dd></dl><h2>Measurements</h2><pre>{
+  &quot;arms&quot;: {
+    &quot;haiku&quot;: {
+      &quot;api_cost_usd&quot;: [
+        null,
+        null,
+        null
+      ],
+      &quot;decision_accuracy&quot;: [
+        0.0,
+        0.0,
+        0.0
+      ],
+      &quot;failed_output_rate&quot;: [
+        1.0,
+        1.0,
+        1.0
+      ],
+      &quot;false_approval_count&quot;: [
+        0,
+        0,
+        0
+      ],
+      &quot;status&quot;: [
+        &quot;COMPLETE&quot;,
+        &quot;COMPLETE&quot;,
+        &quot;COMPLETE&quot;
+      ],
+      &quot;unresolved_infra_rate&quot;: [
+        0.0,
+        0.0,
+        0.0
+      ],
+      &quot;weighted_error_per_100&quot;: [
+        500.0,
+        500.0,
+        500.0
+      ]
+    },
+    &quot;local&quot;: {
+      &quot;api_cost_usd&quot;: [
+        null,
+        null,
+        null
+      ],
+      &quot;decision_accuracy&quot;: [
+        0.025,
+        0.025,
+        0.025
+      ],
+      &quot;failed_output_rate&quot;: [
+        0.975,
+        0.975,
+        0.975
+      ],
+      &quot;false_approval_count&quot;: [
+        0,
+        0,
+        0
+      ],
+      &quot;status&quot;: [
+        &quot;COMPLETE&quot;,
+        &quot;COMPLETE&quot;,
+        &quot;COMPLETE&quot;
+      ],
+      &quot;unresolved_infra_rate&quot;: [
+        0.0,
+        0.0,
+        0.0
+      ],
+      &quot;weighted_error_per_100&quot;: [
+        487.5,
+        487.5,
+        487.5
+      ]
+    },
+    &quot;regex&quot;: {
+      &quot;api_cost_usd&quot;: [
+        null
+      ],
+      &quot;decision_accuracy&quot;: [
+        0.8833
+      ],
+      &quot;failed_output_rate&quot;: [
+        0.0917
+      ],
+      &quot;false_approval_count&quot;: [
+        0
+      ],
+      &quot;status&quot;: [
+        &quot;COMPLETE&quot;
+      ],
+      &quot;unresolved_infra_rate&quot;: [
+        0.0
+      ],
+      &quot;weighted_error_per_100&quot;: [
+        55.0
+      ]
+    },
+    &quot;sonnet&quot;: {
+      &quot;api_cost_usd&quot;: [
+        null,
+        null,
+        null
+      ],
+      &quot;decision_accuracy&quot;: [
+        0.1083,
+        0.1333,
+        0.125
+      ],
+      &quot;failed_output_rate&quot;: [
+        0.8917,
+        0.8667,
+        0.875
+      ],
+      &quot;false_approval_count&quot;: [
+        0,
+        0,
+        0
+      ],
+      &quot;status&quot;: [
+        &quot;COMPLETE&quot;,
+        &quot;COMPLETE&quot;,
+        &quot;COMPLETE&quot;
+      ],
+      &quot;unresolved_infra_rate&quot;: [
+        0.0,
+        0.0,
+        0.0
+      ],
+      &quot;weighted_error_per_100&quot;: [
+        445.8333,
+        433.3333,
+        437.5
+      ]
+    }
+  },
+  &quot;decision_flips_under_weights&quot;: [],
+  &quot;not_scored&quot;: {},
+  &quot;secondary_family&quot;: {
+    &quot;alpha_per_comparison&quot;: 0.01,
+    &quot;comparisons&quot;: {
+      &quot;haiku vs local&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          0.0,
+          29.187499999996668
+        ],
+        &quot;lift_per_100&quot;: 12.5,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: &quot;withheld&quot;,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      },
+      &quot;haiku vs regex&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          391.66666666666663,
+          490.8333333333333
+        ],
+        &quot;lift_per_100&quot;: 445.0,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: &quot;withheld&quot;,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      },
+      &quot;local vs regex&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          378.3333333333333,
+          481.66666666666663
+        ],
+        &quot;lift_per_100&quot;: 432.5,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: &quot;withheld&quot;,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      },
+      &quot;sonnet vs haiku&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          -86.1111111111111,
+          -36.11111111111111
+        ],
+        &quot;lift_per_100&quot;: -61.11111111111111,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: &quot;withheld&quot;,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      },
+      &quot;sonnet vs regex&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          320.55555555555554,
+          441.6666666666667
+        ],
+        &quot;lift_per_100&quot;: 383.8888888888889,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: &quot;withheld&quot;,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      }
+    },
+    &quot;k&quot;: 5
+  },
+  &quot;template_shares&quot;: {
+    &quot;CTA-01&quot;: 0.02857142857142857,
+    &quot;CTA-02&quot;: 0.08571428571428573,
+    &quot;CTA-03&quot;: -0.028571428571428584,
+    &quot;CTA-04&quot;: -7.612957883143932e-18,
+    &quot;CTA-05&quot;: 0.05714285714285715,
+    &quot;CTA-06&quot;: 0.08571428571428573,
+    &quot;CTA-07&quot;: -7.612957883143932e-18,
+    &quot;CTA-08&quot;: -7.612957883143932e-18,
+    &quot;CTA-09&quot;: -7.612957883143932e-18,
+    &quot;CTA-10&quot;: 0.08571428571428573,
+    &quot;KA-01&quot;: -7.612957883143932e-18,
+    &quot;KA-02&quot;: -7.612957883143932e-18,
+    &quot;KA-03&quot;: -7.612957883143932e-18,
+    &quot;KA-04&quot;: 0.05714285714285715,
+    &quot;KA-05&quot;: -7.612957883143932e-18,
+    &quot;KA-06&quot;: 0.08571428571428573,
+    &quot;KA-07&quot;: -7.612957883143932e-18,
+    &quot;KA-08&quot;: 0.05714285714285715,
+    &quot;KA-09&quot;: 0.08571428571428573,
+    &quot;KA-10&quot;: 0.05714285714285715,
+    &quot;LM-01&quot;: -7.612957883143932e-18,
+    &quot;LM-02&quot;: 0.08571428571428573,
+    &quot;LM-03&quot;: 0.02857142857142857,
+    &quot;LM-04&quot;: -7.612957883143932e-18,
+    &quot;LM-05&quot;: 0.08571428571428573,
+    &quot;LM-06&quot;: 0.05714285714285715,
+    &quot;LM-07&quot;: -7.612957883143932e-18,
+    &quot;LM-08&quot;: -7.612957883143932e-18,
+    &quot;LM-09&quot;: 0.08571428571428573,
+    &quot;LM-10&quot;: -7.612957883143932e-18
+  },
+  &quot;templates_over_25_percent&quot;: [],
+  &quot;weight_sensitivity&quot;: {
+    &quot;20_5_1&quot;: {
+      &quot;comparison&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          29.166666666666668,
+          68.05555555555556
+        ],
+        &quot;lift_per_100&quot;: 48.61111111111111,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: &quot;withheld&quot;,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      },
+      &quot;minimum_lift_per_100&quot;: 121.52777777777777,
+      &quot;outcome&quot;: &quot;LIFT BELOW MINIMUM&quot;
+    },
+    &quot;5_5_1&quot;: {
+      &quot;comparison&quot;: {
+        &quot;candidate_templates_with_false_approval&quot;: 0,
+        &quot;case_count&quot;: 120,
+        &quot;false_approval_bootstrap_upper&quot;: 0.0,
+        &quot;false_approval_delta&quot;: 0.0,
+        &quot;false_approval_template_upper&quot;: 0.11570330822202782,
+        &quot;false_approval_upper&quot;: 0.11570330822202782,
+        &quot;lift_interval_per_100&quot;: [
+          29.166666666666668,
+          68.05555555555556
+        ],
+        &quot;lift_per_100&quot;: 48.61111111111111,
+        &quot;resamples&quot;: 10000,
+        &quot;seed&quot;: &quot;withheld&quot;,
+        &quot;template_count&quot;: 30,
+        &quot;templates_by_stratum&quot;: {
+          &quot;CT_ANGIOGRAPHY&quot;: 10,
+          &quot;KNEE_ARTHROPLASTY&quot;: 10,
+          &quot;LUMBAR_MRI&quot;: 10
+        }
+      },
+      &quot;minimum_lift_per_100&quot;: 121.52777777777777,
+      &quot;outcome&quot;: &quot;LIFT BELOW MINIMUM&quot;
+    }
+  }
+}</pre><h2>Scope</h2><p>The cases are synthetic. The local 8B is a reconstruction of WardGate's constrained-decoding design. This evidence cannot establish production parity or authorize autonomous deployment. Do not use the cloud option where the air gap or data-handling rules forbid it.</p></main></html>

@@ -1,0 +1,6 @@
+# Sealed splits, audit exports, and preflight memos are never committed.
+# The dev split under dev/ is tracked in the public distribution.
+heldout/
+reserve/
+audit/
+preflight-memo/

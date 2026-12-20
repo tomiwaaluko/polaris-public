@@ -1,0 +1,62 @@
+[project]
+name = "polaris"
+version = "0.1.0"
+description = "Polaris: an evaluation kit a customer runs before choosing a model. Synthetic data only."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2,<3",
+    "jsonschema>=4,<5",
+]
+
+[tool.uv]
+# Packaging is deferred: the top-level packages (polaris_runner, grader, ...) are
+# imported from the repo root, so nothing is built or installed for the project itself.
+package = false
+# Supply-chain guard: never resolve a release published in the last 7 days.
+exclude-newer = "2026-12-12T00:00:00Z"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+addopts = ["-ra", "--strict-markers"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",       # docstring style is not enforced
+    "COM812",  # conflicts with the formatter
+    "ISC001",  # conflicts with the formatter
+    "CPY",     # no license header chosen yet
+    "TC",      # annotations are already lazy; keep imports in one place
+    "PLR0911", # flat early returns read better in classifiers
+    "PLR0913", # keyword-only parameters are explicit by design
+    "S603",    # subprocess with a fixed argv list is the local backend's transport
+    "S607",    # `docker` is resolved from PATH on purpose
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "S101",    # pytest asserts
+    "PLR2004", # literal expected values
+    "ANN",     # test signatures
+    "SLF001",  # tests may reach into private state
+    "ARG",     # fake callables ignore arguments
+    "INP001",  # tests/ is not a package
+    "FBT",     # boolean fake arguments
+    "RUF001",  # look-alike characters are the adversarial inputs under test
+]
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
+]
