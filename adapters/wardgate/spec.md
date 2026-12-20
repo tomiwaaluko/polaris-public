@@ -41,7 +41,7 @@ Every runner arm emits:
 
 ## Routing State to Polaris 3-Class Mapping
 
-| WardGate `decision` (matches `policies/pas.rego`) | Polaris Decision Class | Meaning |
+| WardGate `decision` (matches its M2 payer-routing policy) | Polaris Decision Class | Meaning |
 |---|---|---|
 | `AUTO_STAGE` | `APPROVE` | Packet staged as meeting surrogate criteria |
 | `CLINICIAN_REVIEW` | `DENY` | Not staged; routed to clinician review (zero automated denials) |
@@ -56,7 +56,7 @@ Every runner arm emits:
 
 ## Simplifications & Isolation Disclosures
 
-- This adapter mirrors WardGate's published M2 `policies/pas.rego` rules rather than WardGate's M1 `generator/chaos.py` (`REJECTED`) labels or unmerged PR #25 `worker/` draft code.
+- This adapter mirrors WardGate's M2 payer-routing policy rules rather than WardGate's M1 chaos generator (`REJECTED`) labels or its unmerged-draft `worker/` code.
 - Because the wire object contains only `{case_id, pathway, note}`, `encounter_cancelled` and `urgent` are extracted from the note text, `cpt` is implied by `pathway`, and `payer_plan` / `verified` are enforced outside the model.
 - `adapters/wardgate/` never imports `grader/` or fixture generator modules.
 - Authorship caveat: the regex baseline rules in `regex_baseline.py` were written by the same agent that authored the synthetic templates; disclose this in the memo.

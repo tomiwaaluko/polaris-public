@@ -46,7 +46,10 @@ RUNS = ROOT / ".polaris"
 F4 = RUNS / "f4"
 RECORD = "reports/stage_b/stage_b.json"
 ADDENDUM = "docs/stage-b-addendum.md"
-SEED = ***SEED-WITHHELD***
+# The recorded analysis/fixture seed value is withheld from this release;
+# see the manifest's public_release note. Held-out runs require the private
+# development repository.
+SEED: int | None = None
 REPEATS = 3
 HELD = ("reserved", "submitted", "ambiguous")
 # Everything a held-out action executes must be committed, so harness_commit names the code that ran.
@@ -268,17 +271,13 @@ def prepare(commit: str, *, rendered: bool = True) -> tuple[dict, EngagementSpec
 
 
 def render(commit: str) -> dict[str, Any]:
-    """Materialize the held-out split only; the committed manifest is not rewritten."""
-    record, _, _ = prepare(commit, rendered=False)
-    committed = json.loads((FIXTURE / "manifest.json").read_text(encoding="utf-8"))
-    fresh = generate_all_splits(out_dir=FIXTURE / "data", seed=committed["seed"], materialize_splits=("heldout",))
-    if fresh["splits"] != committed["splits"] or fresh["code_sha256"] != committed["code_sha256"]:
-        raise ValueError("The rendered fixture differs from the sealed manifest; stop before any inference")
-    errors = verify_manifest(data_dir=FIXTURE / "data", manifest_path=FIXTURE / "manifest.json", splits=("heldout",))
-    if errors:
-        raise ValueError("; ".join(errors))
-    return {"status": "RENDERED", "heldout_cases": committed["splits"]["heldout"]["case_count"],
-            "drawn_templates": sum(len(ids) for ids in record["heldout_draw"]["templates"].values())}
+    """Held-out rendering is impossible in this distribution: sealed material is withheld."""
+    raise SystemExit(
+        "The held-out fixture cannot be rendered from this release; its template "
+        "text, generation seed and assignment record are withheld (see "
+        "customers/wardgate/manifest.json public_release note). Rendering requires "
+        "the private development repository."
+    )
 
 
 def main() -> None:

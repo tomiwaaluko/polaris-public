@@ -1,6 +1,6 @@
 """Independent implementation of WardGate's published synthetic payer policy.
 
-Matches wardgate/policies/pas.rego (synthetic demo predicates only) and maps
+Matches WardGate's private payer policy (synthetic demo predicates only) and maps
 WardGate routing states onto the preregistered Polaris 3-class decision matrix.
 """
 

@@ -1,0 +1,5 @@
+* text=auto
+
+# Fixture file digests are SHA-256-pinned in customers/wardgate/manifest.json.
+# Never normalize line endings under data/ or verification breaks on checkout.
+customers/wardgate/data/** -text

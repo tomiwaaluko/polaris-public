@@ -1,4 +1,4 @@
-"""Local backend: WardGate's Ollama 8B with constrained JSON decoding (ADR 0003).
+"""Local backend: WardGate's Ollama 8B with constrained JSON decoding (WardGate's constrained-decoding design).
 
 WardGate's Ollama service sits on an internal Docker network with no published port,
 and this backend leaves it that way. Each request is written as raw HTTP to the stdin
@@ -6,8 +6,8 @@ of ``docker compose exec -T ollama bash -c '<tunnel>'``, where the tunnel copies
 to the service's own loopback port and the reply back to stdout. Nothing in WardGate
 is edited, started or stopped.
 
-Fixed by ADR 0003: ``format=<json schema>``, ``temperature=0``, ``num_ctx=6144`` (4096
-is the ADR's fallback), one inference at a time. ``think=false`` and
+Fixed by WardGate's constrained-decoding design: ``format=<json schema>``, ``temperature=0``, ``num_ctx=6144`` (4096
+is the documented fallback), one inference at a time. ``think=false`` and
 ``keep_alive="5m"`` follow WardGate's own probe script. The 120 s limit is WardGate's
 per-case ceiling; a case that exceeds it is a failed output, as WardGate fails closed.
 """
@@ -54,9 +54,9 @@ ExecRunner = Callable[[list[str], bytes, float], "subprocess.CompletedProcess[by
 
 @dataclass(frozen=True, slots=True)
 class LocalConfig:
-    """Where WardGate's compose file is, and the pinned decoding settings.
+    """Where the local Ollama compose setup is, and the pinned decoding settings.
 
-    ``seed`` is off by default because neither ADR 0003 nor WardGate's probe sets one;
+    ``seed`` is off by default because neither WardGate's constrained-decoding design nor WardGate's probe sets one;
     pass an integer to pin it.
     """
 
@@ -78,7 +78,7 @@ class LocalConfig:
             msg = "model must be an Ollama model tag"
             raise ValueError(msg)
         if type(self.num_ctx) is not int or self.num_ctx not in ALLOWED_NUM_CTX:
-            msg = f"num_ctx must be one of {ALLOWED_NUM_CTX} (ADR 0003)"
+            msg = f"num_ctx must be one of {ALLOWED_NUM_CTX} (WardGate's constrained-decoding design)"
             raise ValueError(msg)
         if self.seed is not None and type(self.seed) is not int:
             msg = "seed must be None or an integer"

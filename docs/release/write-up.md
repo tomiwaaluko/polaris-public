@@ -1,6 +1,6 @@
 # How I'd run a model evaluation for a customer, with real numbers
 
-> **Release status: ready for Tomiwa's review, not published.** Byline, final voice and publication venue: TODO (Tomiwa). The second-engagement lines are filled from its committed memo on PR 6 (head `a965d496`), which is pending merge. Nothing in this post needs a new measurement.
+> **Release status: ready for Tomiwa's review, not published.** Byline, final voice and publication venue: TODO (Tomiwa). The second-engagement lines are filled from its committed memo under `customers/invoice/` (merged). Nothing in this post needs a new measurement.
 >
 > **G4 waived: labels not human-validated (human audit failed, kappa 0.3375)**
 >
@@ -14,7 +14,7 @@ The answer on this data was no. Here is how the evaluation got there, what the n
 
 Before any model saw a labeled case, the [pre-registration](../preregistration.md) fixed:
 
-- **One comparison:** a Claude configuration, picked on dev by a fixed rule, against a local 8B model (a Polaris reconstruction of WardGate's ADR 0003 worker, `qwen3:8b-q4_K_M` with JSON-schema decoding). It is a reconstruction, not WardGate's code and not any production system.
+- **One comparison:** a Claude configuration, picked on dev by a fixed rule, against a local 8B model (a Polaris reconstruction of WardGate's constrained-decoding design worker, `qwen3:8b-q4_K_M` with JSON-schema decoding). It is a reconstruction, not WardGate's code and not any production system.
 - **One metric:** weighted errors per 100 cases. A false approval costs 10 because it skips the clinician. A wrong clinician-review routing costs 5, a needless escalation 1 and a failed output 5.
 - **Four conditions for a supervised pilot, all required:** a lift whose 95% interval is above zero and whose estimate is at least D, the minimum lift worth a cloud dependency (25% of the local model's dev weighted cost); a false-approval bound below 2 percentage points; at most $50 per 1,000 cases; p95 latency of at most 60 seconds.
 - **What no outcome can do:** authorize autonomous deployment, or decide whether clinical text may leave the air gap.
@@ -95,6 +95,6 @@ AI coding agents (Claude models in Cursor and Claude Code) wrote the code, ran t
 
 - Engagement 1, WardGate prior authorization (synthetic): decision memo [`reports/f4/memo.md`](../../reports/f4/memo.md) ([HTML](../../reports/f4/memo.html)), with its [pre-registration](../preregistration.md), [Stage B addendum](../stage-b-addendum.md) and [discovery brief](../discovery.md)
 - Engagement 2, invoice extraction (synthetic): decision memo [`customers/invoice/memo.md`](../../customers/invoice/memo.md), pre-registrations [v2](../../customers/invoice/preregistration-v2.md) and [v1](../../customers/invoice/preregistration.md)
-- Data: the dev split regenerates from the repository. The pre-registration says held-out case text is published after the run. It has not been: the held-out case text and the raw model outputs stay private until Tomiwa decides otherwise.
-- Code: `PENDING: public repository URL` (the repository is private; see [the release checklist](README.md#publication-blockers))
-- Demo video (5 minutes): `PENDING: hosting URL` (built artifact `.polaris/f6/demo/polaris-demo.mp4` with `demo_manifest.json`, local only; script: [`demo-script.md`](demo-script.md))
+- Data: the dev split regenerates from the repository. The pre-registration says held-out case text is published after the run. It has not been: in this distribution, held-out and reserve case text, labels, split membership, the fixture seed and the generation machinery that could derive them are all withheld (see the manifest's `public_release` note), and the raw model outputs stay private until Tomiwa decides otherwise.
+- Code: [github.com/tomiwaaluko/polaris-public](https://github.com/tomiwaaluko/polaris-public)
+- Demo video (~4.4 minutes): [polaris-demo.mp4 on the v0.1.0 GitHub Release](https://github.com/tomiwaaluko/polaris-public/releases/tag/v0.1.0) (script with timings: [`demo-script.md`](demo-script.md))

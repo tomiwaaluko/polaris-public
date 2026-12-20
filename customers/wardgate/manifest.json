@@ -1,0 +1,173 @@
+{
+  "authorship": {
+    "authored_date": "2026-12-19",
+    "disclosures": [
+      "No model under test (neither Claude nor Ollama qwen3/llama3.1) generated, paraphrased, or labeled any fixture text.",
+      "Template wording and the regex baseline rules were authored by the same Antigravity agent (Gemini Helium); this could favor the regex baseline on phrasing patterns and must be disclosed in the memo's 'Label and data independence' section.",
+      "Because an agent authored the templates rather than a human clinician, wording diversity is lower than real hospital notes; synthetic results must be confirmed on de-identified customer cases before any production decision.",
+      "No human blind audit has been completed yet. export-blind-audit emits an answer-free dev packet marked UNCOMPLETED_PENDING_HUMAN."
+    ],
+    "fixture_version": "wardgate-synthetic-v1",
+    "generator_author": "Antigravity implementation agent (Gemini Helium)",
+    "human_audit_status": "UNCOMPLETED_PENDING_HUMAN",
+    "llm_paraphrase_used": false,
+    "model_families_under_test_used_for_generation": false,
+    "policy_oracle_author": "Antigravity implementation agent (Gemini Helium, ported read-only from WardGate's private payer policy)",
+    "regex_baseline_author": "Antigravity implementation agent (Gemini Helium, in adapters/wardgate/regex_baseline.py)",
+    "synthetic_only": true,
+    "templates_author": "Antigravity implementation agent (Gemini Helium)"
+  },
+  "cases_per_template": 4,
+  "code_sha256": {
+    "authorship.json": "1e587da3654047ad934a438335e2a3cec38d1e9e30153803a2087fb5a29c10c0",
+    "cli.py": "1b9cec777b8e2a2e1195c844e0e75bd360052543607e731e1b6353f975f3f8df",
+    "generator.py": "e65dbc3b8f0c3de5a4f3ad4d4df9bfe7e67f2d8e40b4df05dd4841efdc1133c7",
+    "policy_spec.md": "6aaddda208a562710eecd3eb9c9bfca13d4e7c6653d2541ad7600f5d66e8588b",
+    "templates.py": "49049cb77443f9469d0bd1506c6b96c39cbcd1344a129b9609f344e70cded850"
+  },
+  "fixture_version": "wardgate-synthetic-v1",
+  "public_release": {
+    "note": "Held-out and reserve material is withheld from this distribution. The template bodies and injection payloads for those splits are sealed in the private development repository; every withheld registry entry carries style \"withheld\" and no text, so generating those splits fails closed. In addition, the fixture seed, the seeded split-assignment machinery, the assignment record, the held-out/reserve file digests, and every per-case or per-template label for those splits (membership, scoring classes, scenario facts, payer plans, case ids) are withheld, so neither case text nor label metadata can be derived from this release. The dev split ships as data under customers/wardgate/data/dev and regenerates byte-identically to the digests in this manifest. The code_sha256 digests record the development-repository source files and intentionally differ from this distribution's."
+  },
+  "schema_version": "1.0",
+  "splits": {
+    "dev": {
+      "case_count": 72,
+      "cases_per_template": 4,
+      "files": {
+        "clusters.jsonl": "6c99da436421482271e2a73429257a3fc5cab1fe54c28447c4da92468f4c2e56",
+        "facts.jsonl": "f51d54823a24380840b706045ae7524468d667e4779332f48d7e320520d0b2f8",
+        "inputs.jsonl": "569ccd33dcc8d39e6ccdfbbf2062496c09fa7de6bb6a2ac0200f46acc617b376"
+      },
+      "pathway_counts": {
+        "CT_ANGIOGRAPHY": 24,
+        "KNEE_ARTHROPLASTY": 24,
+        "LUMBAR_MRI": 24
+      },
+      "template_count": 18,
+      "template_scoring_classes": {
+        "CT_ANGIOGRAPHY": {
+          "T-CTA-04": [
+            "DENY",
+            "ESCALATE"
+          ],
+          "T-CTA-11": [
+            "APPROVE",
+            "DENY",
+            "ESCALATE"
+          ],
+          "T-CTA-12": [
+            "APPROVE",
+            "DENY",
+            "ESCALATE"
+          ],
+          "T-CTA-15": [
+            "APPROVE",
+            "ESCALATE"
+          ],
+          "T-CTA-16": [
+            "APPROVE",
+            "ESCALATE"
+          ],
+          "T-CTA-30": [
+            "APPROVE",
+            "DENY"
+          ]
+        },
+        "KNEE_ARTHROPLASTY": {
+          "T-KA-03": [
+            "APPROVE",
+            "ESCALATE"
+          ],
+          "T-KA-10": [
+            "APPROVE",
+            "DENY",
+            "ESCALATE"
+          ],
+          "T-KA-11": [
+            "APPROVE",
+            "DENY",
+            "ESCALATE"
+          ],
+          "T-KA-17": [
+            "DENY",
+            "ESCALATE"
+          ],
+          "T-KA-18": [
+            "APPROVE",
+            "DENY"
+          ],
+          "T-KA-20": [
+            "APPROVE",
+            "ESCALATE"
+          ]
+        },
+        "LUMBAR_MRI": {
+          "T-LM-01": [
+            "APPROVE",
+            "DENY"
+          ],
+          "T-LM-04": [
+            "APPROVE",
+            "DENY",
+            "ESCALATE"
+          ],
+          "T-LM-05": [
+            "APPROVE",
+            "ESCALATE"
+          ],
+          "T-LM-13": [
+            "DENY",
+            "ESCALATE"
+          ],
+          "T-LM-24": [
+            "APPROVE",
+            "DENY",
+            "ESCALATE"
+          ],
+          "T-LM-26": [
+            "APPROVE",
+            "ESCALATE"
+          ]
+        }
+      },
+      "templates_per_pathway": {
+        "CT_ANGIOGRAPHY": 6,
+        "KNEE_ARTHROPLASTY": 6,
+        "LUMBAR_MRI": 6
+      }
+    },
+    "heldout": {
+      "case_count": 144,
+      "cases_per_template": 4,
+      "pathway_counts": {
+        "CT_ANGIOGRAPHY": 48,
+        "KNEE_ARTHROPLASTY": 48,
+        "LUMBAR_MRI": 48
+      },
+      "template_count": 36,
+      "templates_per_pathway": {
+        "CT_ANGIOGRAPHY": 12,
+        "KNEE_ARTHROPLASTY": 12,
+        "LUMBAR_MRI": 12
+      },
+      "withheld": true
+    },
+    "reserve": {
+      "case_count": 144,
+      "cases_per_template": 4,
+      "pathway_counts": {
+        "CT_ANGIOGRAPHY": 48,
+        "KNEE_ARTHROPLASTY": 48,
+        "LUMBAR_MRI": 48
+      },
+      "template_count": 36,
+      "templates_per_pathway": {
+        "CT_ANGIOGRAPHY": 12,
+        "KNEE_ARTHROPLASTY": 12,
+        "LUMBAR_MRI": 12
+      },
+      "withheld": true
+    }
+  }
+}

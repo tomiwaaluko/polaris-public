@@ -18,16 +18,20 @@ from pathlib import Path
 from typing import Any
 
 from customers.wardgate.templates import (
+    DEV_TEMPLATE_IDS,
     PATHWAYS,
     PROMPT_INJECTIONS_BY_SPLIT,
     SPLITS,
     TEMPLATE_REGISTRY,
     TemplateSpec,
-    assign_template_splits,
 )
 
 FIXTURE_VERSION = "wardgate-synthetic-v1"
 SCHEMA_VERSION = "1.0"
+
+# The recorded dev-split generation rng seed. Held-out and reserve generation
+# material (seeds, template text, injections) is withheld from this release.
+DEV_SPLIT_RNG_SEED = 20261320
 
 CPT_BY_PATHWAY: dict[str, str] = {
     "LUMBAR_MRI": "72148",
@@ -60,11 +64,6 @@ SCORING_CLASS_BY_SCENARIO = {
 
 def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
-
-
-def _sha256_json(obj: Any) -> str:
-    canonical = json.dumps(obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return _sha256_bytes(canonical)
 
 
 def _build_scenario_facts(
@@ -220,6 +219,8 @@ def _render_note_and_spans(
     injection_text: str | None,
 ) -> tuple[str, dict[str, list[dict[str, Any]]], list[dict[str, Any]]]:
     """Render note text and record exact non-overlapping source spans for every seeded fact."""
+    if tpl.style == "withheld":
+        raise ValueError(f"template {tpl.template_id} is withheld from this distribution")
     segments: list[tuple[str | None, str]] = []
     segments.append((None, tpl.intro_frame.format(age=age)))
     segments.append(
@@ -347,34 +348,50 @@ def _code_hashes() -> dict[str, str]:
 def generate_all_splits(
     *,
     out_dir: Path,
-    seed: int = ***SEED-WITHHELD***,
-    dev_per_pathway: int = 6,
-    heldout_per_pathway: int = 12,
-    reserve_per_pathway: int = 12,
     cases_per_template: int = 4,
     write_manifest_path: Path | None = None,
     materialize_splits: tuple[str, ...] = SPLITS,
 ) -> dict[str, Any]:
-    """Generate deterministic dev, heldout, and reserve splits and hash-only manifest."""
+    """Generate the deterministic dev split; held-out/reserve are withheld and fail closed."""
     if cases_per_template < 1:
         raise ValueError("cases_per_template must be >= 1")
     if not set(materialize_splits) <= set(SPLITS):
         raise ValueError("Unknown fixture split")
 
-    assignment = assign_template_splits(
-        seed=seed,
-        dev_per_pathway=dev_per_pathway,
-        heldout_per_pathway=heldout_per_pathway,
-        reserve_per_pathway=reserve_per_pathway,
-    )
-    split_rng_offsets = {"dev": 101, "heldout": 202, "reserve": 303}
+    # Recorded design sizes for the sealed splits (aggregate counts only; the
+    # membership, labels, and generation material for them are withheld).
+    withheld_split_info = {
+        split: {
+            "withheld": True,
+            "case_count": 144,
+            "cases_per_template": cases_per_template,
+            "template_count": 36,
+            "templates_per_pathway": {pw: 12 for pw in PATHWAYS},
+            "pathway_counts": {pw: 48 for pw in PATHWAYS},
+        }
+        for split in ("heldout", "reserve")
+    }
     split_prefixes = {"dev": "dev", "heldout": "ho", "reserve": "rsv"}
     split_info: dict[str, Any] = {}
+    spec_by_id = {t.template_id: t for pw in PATHWAYS for t in TEMPLATE_REGISTRY[pw]}
 
     for split in SPLITS:
         split_dir = out_dir / split
 
-        rng = random.Random(seed + split_rng_offsets[split])
+        if split != "dev":
+            if split in materialize_splits:
+                raise ValueError(
+                    f"fixture split {split!r} is withheld from this distribution; "
+                    "only the dev split can be generated here"
+                )
+            split_info[split] = withheld_split_info[split]
+            continue
+
+        assigned = [spec_by_id[tid] for pw in PATHWAYS for tid in DEV_TEMPLATE_IDS[pw]]
+        if any(t.style == "withheld" for t in assigned):
+            raise ValueError(f"fixture split {split!r} mixes withheld and live templates")
+
+        rng = random.Random(DEV_SPLIT_RNG_SEED)
         inj_pool = PROMPT_INJECTIONS_BY_SPLIT[split]
         inputs_rows: list[dict[str, Any]] = []
         facts_rows: list[dict[str, Any]] = []
@@ -388,7 +405,7 @@ def generate_all_splits(
         for pw in PATHWAYS:
             coverage[pw] = {}
             by_id = {t.template_id: t for t in TEMPLATE_REGISTRY[pw]}
-            tpl_ids = assignment[pw][split]
+            tpl_ids = DEV_TEMPLATE_IDS[pw]
             template_count += len(tpl_ids)
             for tpl_idx, tid in enumerate(tpl_ids):
                 tpl = by_id[tid]
@@ -463,7 +480,7 @@ def generate_all_splits(
         }
         split_info[split] = {
             "template_count": template_count,
-            "templates_per_pathway": {pw: len(assignment[pw][split]) for pw in PATHWAYS},
+            "templates_per_pathway": {pw: len(DEV_TEMPLATE_IDS[pw]) for pw in PATHWAYS},
             "cases_per_template": cases_per_template,
             "case_count": len(inputs_rows),
             "pathway_counts": dict(sorted(pathway_counts.items())),
@@ -481,12 +498,17 @@ def generate_all_splits(
     manifest: dict[str, Any] = {
         "fixture_version": FIXTURE_VERSION,
         "schema_version": SCHEMA_VERSION,
-        "seed": seed,
         "cases_per_template": cases_per_template,
-        "split_assignment": assignment,
-        "split_assignment_sha256": _sha256_json(assignment),
         "code_sha256": _code_hashes(),
         "splits": split_info,
+        "public_release": {
+            "note": (
+                "Held-out and reserve material is withheld from this distribution: "
+                "sealed template bodies, injection payloads, the fixture seed, the "
+                "seeded split-assignment machinery, and every label or membership "
+                "record for those splits. Only the dev split is generated here."
+            )
+        },
         "authorship": auth_summary,
     }
     if write_manifest_path is not None:
@@ -505,7 +527,10 @@ def verify_manifest(*, data_dir: Path, manifest_path: Path, splits: tuple[str, .
         return [f"missing manifest: {manifest_path}"]
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     errors: list[str] = []
-    if manifest.get("code_sha256") != _code_hashes():
+    if not manifest.get("public_release") and manifest.get("code_sha256") != _code_hashes():
+        # In the private development repository the recorded digests pin the
+        # source files. This distribution intentionally withholds sealed
+        # material, so its sources differ by design and the check is skipped.
         errors.append("fixture source hashes do not match the manifest")
     if not set(splits) <= manifest.get("splits", {}).keys():
         errors.append("required split is absent from the manifest")
@@ -522,8 +547,6 @@ def verify_manifest(*, data_dir: Path, manifest_path: Path, splits: tuple[str, .
                 errors.append(
                     f"sha256 mismatch for {split}/{rel_name}: expected {expected_sha}, got {actual_sha}"
                 )
-    if manifest.get("split_assignment_sha256") != _sha256_json(manifest.get("split_assignment", {})):
-        errors.append("split_assignment_sha256 mismatch")
     return errors
 
 
@@ -534,7 +557,7 @@ def export_blind_dev_audit(
     meta_path: Path,
     split: str = "dev",
     sample_size: int = 30,
-    seed: int = ***SEED-WITHHELD***,
+    seed: int = 7,
 ) -> dict[str, Any]:
     """Sample by pathway and expected decision class without exporting answers."""
     if split != "dev":

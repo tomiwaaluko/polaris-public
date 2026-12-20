@@ -75,7 +75,7 @@ def _span_item(note: str, substring: str, criterion: str) -> dict[str, Any]:
 
 
 class TestPasPolicyParity:
-    """Direct parity tests matching wardgate/policies/pas_test.rego."""
+    """Direct parity tests matching wardgate/the payer-policy test file."""
 
     def test_lumbar_threshold_and_red_flag(self) -> None:
         assert evaluate_pas_policy(_base_lumbar_fact()) == "AUTO_STAGE"
@@ -155,7 +155,7 @@ class TestPasPolicyParity:
             == "ABSTAIN_ESCALATE"
         )
 
-    def test_fail_closed_matches_pas_test_rego(self) -> None:
+    def test_fail_closed_matches_wardgate_policy_tests(self) -> None:
         assert evaluate_pas_policy({}) == "ABSTAIN_ESCALATE"
         assert evaluate_pas_policy(_base_lumbar_fact(verified=False)) == "ABSTAIN_ESCALATE"
         assert evaluate_pas_policy(_base_lumbar_fact(verified="true")) == "ABSTAIN_ESCALATE"  # type: ignore[arg-type]
@@ -581,7 +581,7 @@ class TestSchemaAndScoringMatrix:
 
     def test_property_weighted_error_bounds_and_determinism(self) -> None:
         """Property test (stdlib seeded RNG): weights bounded in {0,1,5,10} and pure determinism."""
-        rng = random.Random(***SEED-WITHHELD***)
+        rng = random.Random(12345)
         note = "Status: active. Priority: routine. Pain: lumbar radiculopathy. Therapy: 7 weeks PT."
         fact = {
             "case_id": "prop-1",

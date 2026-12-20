@@ -20,13 +20,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_gen = sub.add_parser("generate", help="Generate dev/heldout/reserve synthetic splits and hash manifest")
+    p_gen = sub.add_parser("generate", help="Generate the dev split and hash manifest (held-out/reserve withheld)")
     p_gen.add_argument("--out-dir", type=Path, default=Path("customers/wardgate/data"))
     p_gen.add_argument("--manifest", type=Path, default=Path("customers/wardgate/manifest.json"))
-    p_gen.add_argument("--seed", type=int, default=***SEED-WITHHELD***)
-    p_gen.add_argument("--dev-per-pathway", type=int, default=6)
-    p_gen.add_argument("--heldout-per-pathway", type=int, default=12)
-    p_gen.add_argument("--reserve-per-pathway", type=int, default=12)
     p_gen.add_argument("--cases-per-template", type=int, default=4)
     p_gen.add_argument("--dev-only", action="store_true", help="Write only dev inputs and retain hashes for the sealed splits")
 
@@ -40,16 +36,12 @@ def main(argv: list[str] | None = None) -> int:
     p_aud.add_argument("--out", type=Path, default=Path("customers/wardgate/data/audit/dev_blind_audit.jsonl"))
     p_aud.add_argument("--meta", type=Path, default=Path("customers/wardgate/data/audit/dev_blind_audit_manifest.json"))
     p_aud.add_argument("--sample-size", type=int, default=30)
-    p_aud.add_argument("--seed", type=int, default=***SEED-WITHHELD***)
+    p_aud.add_argument("--seed", type=int, default=7)
 
     args = parser.parse_args(argv)
     if args.cmd == "generate":
         manifest = generate_all_splits(
             out_dir=args.out_dir,
-            seed=args.seed,
-            dev_per_pathway=args.dev_per_pathway,
-            heldout_per_pathway=args.heldout_per_pathway,
-            reserve_per_pathway=args.reserve_per_pathway,
             cases_per_template=args.cases_per_template,
             write_manifest_path=args.manifest,
             materialize_splits=("dev",) if args.dev_only else SPLITS,
@@ -58,14 +50,15 @@ def main(argv: list[str] | None = None) -> int:
         # Summary only: never emit raw heldout/reserve text, IDs, or labels.
         summary = {
             "fixture_version": manifest["fixture_version"],
-            "seed": manifest["seed"],
             "manifest_path": str(args.manifest),
             "manifest_sha256": manifest_sha,
             "split_case_counts": {
-                split: info["case_count"] for split, info in manifest["splits"].items()
+                split: info.get("case_count", "withheld")
+                for split, info in manifest["splits"].items()
             },
             "split_template_counts": {
-                split: info["template_count"] for split, info in manifest["splits"].items()
+                split: info.get("template_count", "withheld")
+                for split, info in manifest["splits"].items()
             },
         }
         print(json.dumps(summary, indent=2, sort_keys=True))

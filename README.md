@@ -4,13 +4,20 @@
 
 ## Status
 
-Stage A of the pre-registration ([`docs/preregistration.md`](docs/preregistration.md)) is frozen: the success criteria, decision rule and sizing rule were decided by the agent overnight, under Tomiwa's delegation, and Tomiwa has not reviewed them. No scored run has happened, so there are no results to report. The discovery doc ([`docs/discovery.md`](docs/discovery.md)) and the memo template ([`docs/memo.md`](docs/memo.md)) are filled in for the synthetic WardGate engagement, with every result marked pending.
+The first engagement ran to completion. Dev-selected Sonnet 5.5 was scored once on the held-out split and the frozen decision rule returned **LIFT BELOW MINIMUM — do not adopt**: the lift over the local baseline was real but below the pre-registered minimum worth paying for, and the false-approval bound was unattainable at the affordable size. Every result carries the exact gate label **G4 waived, not passed: labels are not human-validated**. Read the [release write-up](docs/release/write-up.md), the [WardGate decision memo](reports/f4/memo.md) and the [second-customer memo](customers/invoice/memo.md); the ~4.4-minute demo is on the [v0.1.0 release](https://github.com/tomiwaaluko/polaris-public/releases/tag/v0.1.0).
+
+## Public snapshot
+
+- **Fresh history.** This repository is a single-import public snapshot of a private development repository. Commit SHAs, dates, PR numbers and branch names cited inside docs and reports refer to that private history and will not resolve here.
+- **Held-out and reserve material is withheld.** Only the dev fixture is public: `customers/wardgate/data/dev/` ships 72 cases, and `python -m customers.wardgate.cli generate --dev-only` regenerates them byte-identically to the digests sealed in `customers/wardgate/manifest.json`. The held-out and reserve template bodies and injection payloads are withheld (`style: "withheld"` in `customers/wardgate/templates.py`), and so are the fixture seed, the seeded split-assignment machinery, split membership, and every per-case or per-template label for those splits — neither case text nor label metadata can be derived from this release. See the manifest's `public_release` note. This is a documented deviation from the pre-registration's "publish held-out text after the run" line.
+- **License.** [MIT](LICENSE) for this repository's original work; see [NOTICE](NOTICE) for upstream credit.
+- **All data is synthetic.** No real patient, payer or claims data exists anywhere in this repo.
 
 ## The engagement
 
 1. **Discovery:** "The customer" (WardGate's hospital persona) runs air-gapped, but wants to know what a cloud model would buy them. The discovery doc records their constraints, what counts as success, the price and speed they would accept, and what would make them say no. No interview took place: every answer comes from WardGate's design or is an assumption, and each is labeled.
 2. **Pre-register:** before any model runs on labeled data, write down and commit the metric, the decision rule, the error weights, how the sample size will be chosen, and the stop conditions. A negative result only counts if the bar was fixed first.
-3. **Run:** Haiku 5.5, Sonnet 5.5 and Opus 5.5, the local 8B and the regex baseline are tuned on the dev split only, with the same tuning budget each, and then frozen. The local 8B is a Polaris reconstruction of the constrained Qwen worker in WardGate's ADR 0003, because WardGate's main branch has no worker package. Each frozen configuration is scored once on the held-out set, with the same sealed grader.
+3. **Run:** Haiku 5.5, Sonnet 5.5 and Opus 5.5, the local 8B and the regex baseline are tuned on the dev split only, with the same tuning budget each, and then frozen. The local 8B is a Polaris reconstruction of the constrained Qwen worker in WardGate's constrained-decoding design, because WardGate's main branch has no worker package. Each frozen configuration is scored once on the held-out set, with the same sealed grader.
 4. **Decide:** a memo applies the pre-registered decision rule. At best it supports a supervised pilot of one configuration (for example, a cheaper model with a fallback to a stronger one on abstains) on the customer's own de-identified cases, with its cost per 1,000 cases and the remaining risk. Otherwise it recommends against the cloud model. It never recommends autonomous deployment, and it always states plainly when *not* to use the cloud model.
 
 ## Architecture
@@ -28,7 +35,7 @@ customer workflow (WardGate fixtures, synthetic only;
                           synchronous latency sample
                - claude-batch: Message Batches API for the dev and held-out sweeps
                           (cost and turnaround only; batches give no per-request latency)
-               - local:   Ollama 8B, a Polaris reconstruction of WardGate ADR 0003
+               - local:   Ollama 8B, a Polaris reconstruction of WardGate's constrained-decoding design
                           (qwen3:8b-q4_K_M, JSON-schema decoding), on stated hardware
                - baseline: regex / rules
         |
@@ -90,7 +97,7 @@ The full rule, with a one-line reason for every threshold, is in [`docs/preregis
 
 **Labels and fairness between arms.** Labels come from the generator's record of the facts it planted, checked against the grader's own implementation of the written payer policy. They do not come from the regex rules, and no model under test writes, paraphrases or labels any case. A person who did not write the templates hand-labels 30 dev cases blind, and their agreement with the generated labels must reach a Cohen's kappa of 0.8. Dev runs may start before that audit on provisional labels, but the audit must pass before the sample size is frozen and before anything runs on the held-out set. If it fails, the fixture is fixed, affected dev results are redone, and selection and sizing are recomputed. A missing audit is never reported as passed. In this study the audit failed (kappa 0.3375) and was not repeated; [Amendment 1](docs/preregistration.md#amendment-1-gate-g4-waived-not-passed) waives the gate openly, so every Stage B, F4 and memo result carries "G4 waived: labels not human-validated (human audit failed, kappa 0.3375)". Where independence cannot be fully achieved (WardGate's templates were written by an agent crew led by Claude), the memo says which arm that could favor.
 
-**The local baseline is a reconstruction.** WardGate's main branch (commit `9c21c3e`) has no worker package; its M3 worker exists only on an unmerged draft. Polaris builds the local arm from ADR 0003's published settings and calls it a reconstruction everywhere. Parity with any WardGate worker or any production system is not claimed, and the recommendation covers this synthetic comparison only.
+**The local baseline is a reconstruction.** WardGate's main branch (private repository, read 2026-12-19) has no worker package; its M3 worker exists only on an unmerged draft. Polaris builds the local arm from the published settings of WardGate's constrained-decoding design and calls it a reconstruction everywhere. Parity with any WardGate worker or any production system is not claimed, and the recommendation covers this synthetic comparison only.
 
 **Cost on both sides.** Cloud cost comes from the token counts in each API response times the dated price list. Local cost per 1,000 cases adds electricity, hardware (shown both as already owned and as a dedicated machine) and operations time, with every input labeled measured or assumed. The cloud side gets an operations line too. The memo shows whether the comparison flips when the assumed inputs change.
 
@@ -141,7 +148,7 @@ F5 tests reuse: whether the kit runs a second workload without changes to its co
 ## Risks and honest limits
 
 - WardGate's premise is air-gapped. Frame the Claude arm as "what the cloud option would buy you," not as a change to the product.
-- The local arm is a Polaris reconstruction of WardGate's ADR 0003 worker, not WardGate's code and not any production system. Results compare against that reconstruction only.
+- The local arm is a Polaris reconstruction of WardGate's constrained-decoding design worker, not WardGate's code and not any production system. Results compare against that reconstruction only.
 - Synthetic data limits external validity. Say so plainly.
 - The study may be too small to see the minimum lift, and at any size the $10 ceiling is likely to allow, it is too small to show the 2-point false-approval margin. The memo states the smallest lift and margin it could detect, and reports a null result as "not established", not "no difference".
 - Labels and templates come from the same project as the arms. Where the data could favor one arm (for example, template text written by a Claude-led agent crew), the memo discloses it.

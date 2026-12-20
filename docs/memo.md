@@ -39,7 +39,7 @@
 | Arm | What it is | Held-out status |
 |---|---|---|
 | Cloud candidate | `PENDING`, picked on dev by the [selection rule](preregistration.md#arms-and-frozen-configurations); selection trace in Stage B | `PENDING` |
-| Local 8B | Polaris reconstruction of WardGate ADR 0003 (`qwen3:8b-q4_K_M`, JSON-schema decoding). WardGate's main branch has no worker package, so parity with WardGate's worker, or any production system, is not claimed. | `PENDING` |
+| Local 8B | Polaris reconstruction of WardGate's constrained-decoding design (`qwen3:8b-q4_K_M`, JSON-schema decoding). WardGate's main branch has no worker package, so parity with WardGate's worker, or any production system, is not claimed. | `PENDING` |
 | Regex / rules | Floor reference; secondary comparisons only | `PENDING` |
 | Haiku 5.5 base | Adaptive thinking, `low` effort | `PENDING` |
 | Sonnet 5.5 base | Adaptive thinking, `low` effort | `PENDING` |

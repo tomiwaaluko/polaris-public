@@ -72,8 +72,11 @@ def compare(
     """Use the same template resamples for the weighted lift and false-approval delta.
 
     ``alpha`` sets only the two-sided lift interval (0.05 / k for the secondary family);
-    the false-approval bounds keep their pre-registered levels.
-    """
+    the false-approval bounds keep their pre-registered levels."""
+    if seed is None:
+        raise ValueError(
+            "the recorded analysis seed is withheld from this release; pass an explicit seed"
+        )
     baseline, candidate = _index(baseline_passes), _index(candidate_passes)
     if baseline.keys() != candidate.keys() or resamples < 1 or not 0 < alpha < 1:
         raise ValueError("A paired comparison requires identical case IDs, a resample and a valid level")

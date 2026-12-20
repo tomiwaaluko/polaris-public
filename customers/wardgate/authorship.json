@@ -3,7 +3,7 @@
   "authored_date": "2026-12-19",
   "templates_author": "Antigravity implementation agent (Gemini Helium)",
   "generator_author": "Antigravity implementation agent (Gemini Helium)",
-  "policy_oracle_author": "Antigravity implementation agent (Gemini Helium, ported read-only from wardgate/policies/pas.rego)",
+  "policy_oracle_author": "Antigravity implementation agent (Gemini Helium, ported read-only from WardGate's private payer policy)",
   "regex_baseline_author": "Antigravity implementation agent (Gemini Helium, in adapters/wardgate/regex_baseline.py)",
   "llm_paraphrase_used": false,
   "model_families_under_test_used_for_generation": false,

@@ -1,4 +1,4 @@
-"""Local Ollama backend (WardGate ADR 0003) through `docker compose exec`. No GPU, no Docker."""
+"""Local Ollama backend (WardGate's constrained-decoding design) through `docker compose exec`. No GPU, no Docker."""
 
 from __future__ import annotations
 

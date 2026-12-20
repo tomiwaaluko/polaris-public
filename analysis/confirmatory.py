@@ -88,6 +88,10 @@ def load_audit_result(path: Path = AUDIT_RESULT) -> dict[str, Any] | None:
 
 def choose_candidate(configurations: dict[str, dict], *, seed: int) -> str:
     """Apply the frozen cost, latency, score, and paired tie-breaking rule."""
+    if seed is None:
+        raise ValueError(
+            "the recorded analysis seed is withheld from this release; pass an explicit seed"
+        )
     complete = {
         name: row for name, row in configurations.items()
         if row["passes"] and len(row["passes"]) == row["expected_repeats"]
@@ -142,6 +146,10 @@ def verify_blind_audit(packet: list[dict], labels: list[dict], oracle: list[dict
 
 def select_templates(registry: dict[str, list[str]], count: int, *, seed: int) -> list[str]:
     """Draw uniformly from eligible subsets of a pathway's sealed scenario registry."""
+    if seed is None:
+        raise ValueError(
+            "the recorded analysis seed is withheld from this release; pass an explicit seed"
+        )
     if not 10 <= count <= len(registry):
         raise ValueError("A pathway draw requires at least ten available templates")
     ids = sorted(registry)

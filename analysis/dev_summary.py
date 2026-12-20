@@ -17,6 +17,9 @@ from polaris_runner.pricing import PICO_PER_USD, UsageCounts, cost_picousd
 
 ARMS = {"regex": 1, "local": 3, "haiku": 3, "sonnet": 3, "opus": 3}
 RUN_FIELDS = ("fixture_sha256", "prompt_sha256", "schema_sha256", "config")
+# The recorded bootstrap seed value is withheld from this release; see the
+# manifest's public_release note.
+SEED: int | None = None
 
 
 def load_if_present(path: Path) -> dict[str, Any]:
@@ -102,7 +105,7 @@ def summarize(root: Path, gate: dict[str, Any]) -> dict[str, Any]:
     if len(pass_map["local"]) == ARMS["local"]:
         for arm, passes in pass_map.items():
             if arm != "local" and len(passes) == ARMS[arm]:
-                paired_to_local[arm] = compare(pass_map["local"], passes, seed=***SEED-WITHHELD***)
+                paired_to_local[arm] = compare(pass_map["local"], passes, seed=SEED)
     return {
         **gate,
         "heldout_status": "NOT RUN",

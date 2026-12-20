@@ -8,8 +8,8 @@
 
 **Sources**
 
-- `WardGate note`: the vault note `Project Ideas/WardGate.md` (read 2026-12-19). Section letters refer to that note.
-- `WardGate repo`: `tomiwaaluko/wardgate` at commit `9c21c3e`, read only.
+- `WardGate note`: the private WardGate design note (read 2026-12-19). Section letters refer to that note.
+- `WardGate repo`: WardGate's private repository (read 2026-12-19, read only).
 - `decided overnight`: an assumption the agent made overnight, not reviewed by Tomiwa.
 - `pending`: will come from a Polaris run; empty until then.
 
@@ -31,13 +31,13 @@
 |---|---|---|
 | Ingest | Messy HL7v2 feeds (`ADT`, `ORM`, `ORU`) and a cryptic legacy Postgres database pass through a Go anti-corruption layer | WardGate note, A and B |
 | Redact | Presidio PHI redaction, failing closed if a planted canary survives | WardGate note, B |
-| Extract | A local 8B model (`qwen3:8b-q4_K_M`) with JSON-schema constrained decoding extracts criteria with verbatim evidence spans | WardGate note, B; WardGate repo, ADR 0003 |
+| Extract | A local 8B model (`qwen3:8b-q4_K_M`) with JSON-schema constrained decoding extracts criteria with verbatim evidence spans | WardGate note, B; WardGate repo, WardGate's constrained-decoding design |
 | Verify and decide | A deterministic span verifier, then OPA payer rules, route each case to `AUTO_STAGE`, `CLINICIAN_REVIEW` or `ABSTAIN_ESCALATE` | WardGate note, B |
 | Review | A simulated clinician approver reviews routed packets | WardGate note, B |
 
-**What exists in code (observed, WardGate repo at `9c21c3e`):** the generator, the sealed grader, the regex baseline, and the M2 anti-corruption layer, outbox and policy gates. There is no `worker/` package on the main branch. The M3 worker code is on unmerged draft PR #25, and WardGate's M3 stopped on 2026-12-11 because its 8B extraction did not beat the regex baseline on dev (`reports/blocked.md`).
+**What exists in code (observed in WardGate's private repository on 2026-12-19):** the generator, the sealed grader, the regex baseline, and the M2 anti-corruption layer, outbox and policy gates. There is no `worker/` package on the main branch. The M3 worker code is on an unmerged draft, and WardGate's M3 stopped on 2026-12-11 because its 8B extraction did not beat the regex baseline on dev (WardGate's recorded M3 stop).
 
-**What Polaris compares against:** a Polaris reconstruction of the ADR 0003 worker, not WardGate's code and not a production system. See [Baseline](preregistration.md#baseline).
+**What Polaris compares against:** a Polaris reconstruction of WardGate's constrained-decoding design worker, not WardGate's code and not a production system. See [Baseline](preregistration.md#baseline).
 
 ## 3. Constraints
 
@@ -48,7 +48,7 @@
 | Denials | No autonomous AI denials; a clinician reviews adverse decisions | WardGate note, A |
 | Invalid approvals | Target 0% | WardGate note, E |
 | Per-case time limit (local model) | 120 seconds, a stop condition | WardGate note, J.6 |
-| Hardware today | 16-core host, 15 GB RAM, 8 GB GPU (RTX 5070 Laptop) | WardGate note, A and G |
+| Hardware today | 16-core host, 15 GB RAM, 8 GB laptop GPU | WardGate note, A and G |
 | Hardware for a real deployment | 16 vCPU, 32 GB RAM, one 16 to 24 GB GPU (L4 or RTX 4000 Ada), inside the hospital network | WardGate note, G |
 | Regulatory timing | Impacted payers must expose FHIR prior-authorization APIs by January 1, 2027 (CMS-0057-F) | WardGate note, A |
 
@@ -86,11 +86,11 @@ Each item is derived from the constraints above; none is a quote.
 
 | Item | Value | Source |
 |---|---|---|
-| Data type | Synthetic only (Synthea seed plus WardGate's chaos generator) | WardGate repo, ADR 0011 |
-| Splits | Dev 40 cases, held-out 80 cases, seed 42; held-out never run by WardGate | WardGate repo, ADR 0011 and `reports/blocked.md` |
-| Note templates | 8 per pathway per split (2 for each of 4 label classes), disjoint between dev and held-out | WardGate repo, `generator/templates.py` |
+| Data type | Synthetic only (Synthea seed plus WardGate's chaos generator) | WardGate repo, WardGate's generator/grader design |
+| Splits | Dev 40 cases, held-out 80 cases, seed 42; held-out never run by WardGate | WardGate repo, WardGate's generator/grader design and `WardGate's recorded M3 stop` |
+| Note templates | 8 per pathway per split (2 for each of 4 label classes), disjoint between dev and held-out | WardGate repo, `WardGate's template registry` |
 | Polaris template registry | Polaris's own registry: 6 dev, 12 held-out and 12 reserve templates per pathway, 4 cases per template, written by a non-Claude, non-Qwen agent (Gemini Helium) | `customers/wardgate/manifest.json` |
-| Adversarial content | 30 planted PHI canaries and 20 prompt injections per split | WardGate repo, ADR 0011 |
+| Adversarial content | 30 planted PHI canaries and 20 prompt injections per split | WardGate repo, WardGate's generator/grader design |
 | Reserve split | None in WardGate's generator; optional in Polaris | [Pre-registration](preregistration.md#splits-and-held-out-access) |
 | Who wrote the templates | WardGate's autonomous build crew, which had a Claude captain | WardGate note, J |
 

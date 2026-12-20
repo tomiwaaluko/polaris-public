@@ -32,7 +32,7 @@
 
 ## 0:56–1:17 · 3 · Dev to choose, held-out to confirm
 
-**Narration:** Cases come from ninety synthetic note templates in three disjoint pools. Dev is for choosing. Held out is scored once. A reserve stays sealed. Cases from one template share wording, so intervals resample whole templates. And because the Claude API has no seed, every configuration runs three times. While building this video, the dev split was regenerated and its hash matched the committed fixture.
+**Narration:** Cases come from ninety synthetic note templates in three disjoint pools. Dev is for choosing. Held out is scored once. A reserve stays sealed. Held-out and reserve case text is withheld from this distribution. Cases from one template share wording, so intervals resample whole templates. And because the Claude API has no seed, every configuration runs three times. While building this video, the dev split was regenerated and its digests matched the sealed manifest.
 
 **Sources:** `customers/wardgate/manifest.json`, `customers/wardgate/generator.py`, `reports/f4/summary.json`
 

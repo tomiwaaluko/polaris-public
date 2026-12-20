@@ -79,16 +79,18 @@ def git_dirty() -> bool:
 
 
 def check_dev_fixture(expected_sha: str) -> dict[str, Any]:
-    """Regenerate only the dev split and compare the manifest hash with the committed one."""
+    """Regenerate only the dev split and compare its file digests with the sealed manifest.
+
+    The sealed splits are withheld from this distribution, so a regenerated manifest
+    cannot equal the sealed manifest byte-for-byte. The meaningful check is the dev
+    split itself: its regenerated files must match the digests recorded in the
+    committed manifest, and the dev files shipped under data/dev must match them too.
+    """
     with tempfile.TemporaryDirectory(prefix="polaris-demo-") as tmp:
         tmp_path = Path(tmp)
         manifest_path = tmp_path / "manifest.json"
         generate_all_splits(
             out_dir=tmp_path / "data",
-            seed=***SEED-WITHHELD***,
-            dev_per_pathway=6,
-            heldout_per_pathway=12,
-            reserve_per_pathway=12,
             cases_per_template=4,
             write_manifest_path=manifest_path,
             materialize_splits=("dev",),
@@ -96,17 +98,24 @@ def check_dev_fixture(expected_sha: str) -> dict[str, Any]:
         written = sorted(p.name for p in (tmp_path / "data").iterdir())
         if written != ["dev"]:
             raise SystemExit(f"Dev-only render wrote unexpected splits: {written}")
-        regenerated = sha256_file(manifest_path)
-        committed = committed_blob_sha256("customers/wardgate/manifest.json")
+        expected_files = load_json("customers/wardgate/manifest.json")["splits"]["dev"]["files"]
+        regenerated = {name: sha256_file(tmp_path / "data/dev" / name) for name in expected_files}
+        shipped_dir = ROOT / "customers/wardgate/data/dev"
+        shipped = {
+            name: sha256_file(shipped_dir / name)
+            for name in expected_files
+            if (shipped_dir / name).is_file()
+        }
         inputs = [json.loads(x) for x in (tmp_path / "data/dev/inputs.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
         facts = [json.loads(x) for x in (tmp_path / "data/dev/facts.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
     example_input = next(row for row in inputs if row["case_id"] == DEV_EXAMPLE_ID)
     example_facts = next(row for row in facts if row["case_id"] == DEV_EXAMPLE_ID)
     return {
-        "regenerated_manifest_sha256": regenerated,
-        "committed_manifest_sha256": committed,
+        "expected_files": expected_files,
+        "regenerated_files": regenerated,
+        "shipped_files": shipped,
         "summary_fixture_sha256": expected_sha,
-        "matches": regenerated == committed == expected_sha,
+        "matches": regenerated == expected_files == shipped,
         "dev_cases": len(inputs),
         "example_input": example_input,
         "example_facts": example_facts,
@@ -177,7 +186,7 @@ def build_slides(summary: dict[str, Any], stage_b: dict[str, Any], review: dict[
     sonnet_trunc = stage_b["raised_max_tokens_not_run"]["sonnet"]["truncation_rate"]
     sizing = stage_b["sizing"]
     split_counts = {
-        name: (info["template_count"], info["case_count"])
+        name: (info["template_count"], info.get("case_count", "withheld"))
         for name, info in load_json("customers/wardgate/manifest.json")["splits"].items()
     }
     owner = review["owner_recommendation"]["points"]
@@ -313,14 +322,15 @@ def build_slides(summary: dict[str, Any], stage_b: dict[str, Any], review: dict[
                 )
                 + "<ul><li>Templates are disjoint across pools; intervals resample whole templates within each pathway</li>"
                 "<li>No seed in the Claude API, so every configuration runs 3 times and each case averages its runs</li></ul>"
-                f'<pre>$ python -m customers.wardgate.cli generate --dev-only ...\nmanifest_sha256: {esc(fixture["regenerated_manifest_sha256"][:16])}…  '
-                f'{fixture_status} the committed fixture</pre>'
+                f'<pre>$ python -m customers.wardgate.cli generate --dev-only ...\ndev inputs.jsonl sha256: {esc(fixture["regenerated_files"]["inputs.jsonl"][:16])}…  '
+                f'{fixture_status} the sealed manifest</pre>'
             ),
             narration=(
                 "Cases come from ninety synthetic note templates in three disjoint pools. Dev is for choosing. Held out "
-                "is scored once. A reserve stays sealed. Cases from one template share wording, so intervals resample whole "
+                "is scored once. A reserve stays sealed. Held-out and reserve case text is withheld from this "
+                "distribution. Cases from one template share wording, so intervals resample whole "
                 "templates. And because the Claude API has no seed, every configuration runs three times. While building "
-                "this video, the dev split was regenerated and its hash matched the committed fixture."
+                "this video, the dev split was regenerated and its digests matched the sealed manifest."
             ),
             sources=["customers/wardgate/manifest.json", "customers/wardgate/generator.py", "reports/f4/summary.json"],
         ),

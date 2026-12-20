@@ -36,7 +36,9 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "customers" / "wardgate"
 RUNS = ROOT / ".polaris"
 STAGE_A = "cc67a2d"
-SEED = ***SEED-WITHHELD***
+# The recorded sampling seed value is withheld from this release; see the
+# manifest's public_release note.
+SEED: int | None = None
 MODELS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5"}
 MAX_TOKENS = 1024
 MAX_ATTEMPTS = 5
@@ -94,6 +96,8 @@ def latency_sample(cases: list[dict]) -> list[dict]:
         groups[case["pathway"]].append(case)
     if len(cases) <= 60:
         return cases.copy()
+    if SEED is None:
+        raise SystemExit("the recorded sampling seed is withheld from this release")
     rng = random.Random(SEED)
     quotas = {key: 60 * len(group) // len(cases) for key, group in groups.items()}
     order = sorted(groups, key=lambda key: (-(60 * len(groups[key]) % len(cases)), key))

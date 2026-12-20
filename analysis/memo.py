@@ -144,7 +144,7 @@ def render(
     )
     measure_heading = "Measurements" if complete else "Development-only measurements"
     limits = (
-        "The cases are synthetic. The local 8B is a reconstruction of WardGate ADR 0003. "
+        "The cases are synthetic. The local 8B is a reconstruction of WardGate's constrained-decoding design. "
         "This evidence cannot establish production parity or authorize autonomous deployment. "
         "Do not use the cloud option where the air gap or data-handling rules forbid it."
     )

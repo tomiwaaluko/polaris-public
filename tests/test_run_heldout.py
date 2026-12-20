@@ -129,7 +129,8 @@ def scored(weight: int, status: str = "COMPLETE") -> dict:
     }
 
 
-def test_held_out_metrics_stay_sealed_until_every_repeat_and_then_feed_the_memo():
+def test_held_out_metrics_stay_sealed_until_every_repeat_and_then_feed_the_memo(monkeypatch):
+    monkeypatch.setattr(rh, "SEED", 1)
     record = make_record()
     passes = {"sonnet": [scored(1)] * 3, "haiku": [scored(5)] * 3, "local": [scored(5)] * 3, "regex": [scored(3)]}
     with pytest.raises(ValueError, match="stay sealed"):

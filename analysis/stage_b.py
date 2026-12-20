@@ -39,7 +39,10 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / ".polaris"
 MANIFEST = ROOT / "customers" / "wardgate" / "manifest.json"
 DEV_INPUTS = ROOT / "customers" / "wardgate" / "data" / "dev" / "inputs.jsonl"
-SEED = ***SEED-WITHHELD***
+# The recorded selection/draw/analysis seed value is withheld from this release;
+# see the manifest's public_release note. Re-running these analyses requires the
+# private development repository.
+SEED: int | None = None
 REPEATS = 3
 K_MIN_PER_PATHWAY = 10
 MARGIN = 1.25
@@ -153,6 +156,10 @@ def simulated_power(
     seed: int, sims: int = 1000, resamples: int = 10_000,
 ) -> float:
     """Share of simulated studies, shifted to a true lift of D, whose interval clears zero."""
+    if seed is None:
+        raise ValueError(
+            "the recorded analysis seed is withheld from this release; pass an explicit seed"
+        )
     allocation = allocate(k, {key: len(values) for key, values in strata.items()})
     shift = minimum_lift - fmean(value for values in strata.values() for value in values)
     rng = random.Random(seed)
@@ -733,7 +740,7 @@ def _settled_section(r: dict[str, Any]) -> list[str]:
         "- **Local 8B pin:** " + (
             f"{pin['ollama_image']}, {pin['model_id']} ({pin['provenance']}). " if pin.get("ollama_image")
             else "not recorded. ")
-        + "No draft PR #25 code is used (`adapters/wardgate/spec.md`). The held-out runner reads the pin "
+        + "No unmerged-draft code is used (`adapters/wardgate/spec.md`). The held-out runner reads the pin "
         "again at run time and stops if it differs.",
         "- **Held-out rendering:** after G5, `analysis/run_heldout.py render` materializes the held-out split "
         "only (not reserve) without rewriting the manifest. The rendering code is unchanged since `f1e33b0`, "
@@ -861,7 +868,7 @@ def render_addendum(r: dict[str, Any]) -> str:
         f"- Local 8B: {json.dumps(pin['config'], sort_keys=True)}, harness `{pin['harness_commit']}`; "
         + (f"Ollama image {pin['ollama_image']}, model {pin['model_id']}." if pin.get("ollama_image")
            else "Ollama image and model id: not recorded.")
-        + " Draft PR #25 commit used: none.",
+        + " Unmerged-draft commit used: none.",
         "", "## Held-out template draw (ids only, from the sealed registry)", "",
     ]
     lines += [f"- {pathway}: {', '.join(ids)}" for pathway, ids in r["heldout_draw"]["templates"].items()]

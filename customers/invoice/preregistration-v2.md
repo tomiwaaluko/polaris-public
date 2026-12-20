@@ -28,7 +28,7 @@
 | Outcome (primary) | Reuse check | Pass if every path changed between the F4 base and the F5 head is inside `adapters/invoice/` or `customers/invoice/`, or is a declared exception in `reuse_exceptions.json` |
 | Outcome (reported) | Lines outside the customer folders | Added plus deleted lines (`git diff --numstat`) in declared exceptions, and separately in kit code (`.py` outside the two folders) |
 | Outcome (reported) | Attempt | Cases reaching the transport, schema-valid responses, exact matches on reference, currency and payable total in minor units |
-| Controls | Pinned | Inputs and answers SHA-256 (CRLF normalized), local model `qwen3:8b-q4_K_M` with seed 42 through WardGate's compose file, harness commit |
+| Controls | Pinned | Inputs and answers SHA-256 (CRLF normalized), local model `qwen3:8b-q4_K_M` with seed 42 through the local Ollama compose setup, harness commit |
 
 ## Arms and baseline
 

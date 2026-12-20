@@ -32,7 +32,7 @@ The invoice driver (`adapters/invoice/run.py`) builds an `EngagementSpec` and ca
 
 | Measure | Value |
 |---|---|
-| Arm | local `qwen3:8b-q4_K_M`, seed 42, through WardGate's compose file |
+| Arm | local `qwen3:8b-q4_K_M`, seed 42, through the local Ollama compose setup |
 | Cases | 6 |
 | Reached the transport without failure | 6 |
 | Schema-valid responses | 6 |

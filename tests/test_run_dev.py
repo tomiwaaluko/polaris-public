@@ -3,10 +3,12 @@ from pathlib import Path
 
 import pytest
 
+import analysis.run_dev
 from analysis.run_dev import latency_sample, run_sync, save_score
 
 
-def test_latency_draw_is_proportional_and_repeatable() -> None:
+def test_latency_draw_is_proportional_and_repeatable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(analysis.run_dev, "SEED", 42)
     cases = [{"case_id": f"{group}-{i}", "pathway": group} for group in "ABC" for i in range(24)]
     drawn = latency_sample(cases)
     assert drawn == latency_sample(cases)
