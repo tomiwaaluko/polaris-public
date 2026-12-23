@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Polaris compass star</title>
+  <desc id="desc">A cyan eight-point compass star on a dark rounded square.</desc>
+  <defs>
+    <linearGradient id="star" x1="24" y1="16" x2="104" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8be9ff"/>
+      <stop offset="0.48" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="65%">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#0b1220" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="#0b1220"/>
+  <rect width="128" height="128" rx="30" fill="url(#glow)"/>
+  <circle cx="64" cy="64" r="45" fill="none" stroke="#24456f" stroke-width="2"/>
+  <circle cx="64" cy="64" r="34" fill="none" stroke="#183354" stroke-width="1.5" stroke-dasharray="3 6"/>
+  <path d="M64 12 74.5 53.5 116 64 74.5 74.5 64 116 53.5 74.5 12 64 53.5 53.5Z" fill="url(#star)"/>
+  <path d="M64 33 69 59 95 64 69 69 64 95 59 69 33 64 59 59Z" fill="#e0f2fe" fill-opacity="0.88"/>
+  <circle cx="64" cy="64" r="5" fill="#0b1220"/>
+  <circle cx="64" cy="64" r="2.5" fill="#8be9ff"/>
+</svg>
