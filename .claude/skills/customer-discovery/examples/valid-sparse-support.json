@@ -1,0 +1,48 @@
+{
+  "schema": "polaris.discovery/v1",
+  "engagement_id": "eng-support-example",
+  "customer": {
+    "name": "Example Support Desk B (simulated)",
+    "synthetic": true
+  },
+  "workload": {
+    "summary": "Draft replies to order-status tickets. No evaluation workload exists for this yet.",
+    "workload_id": null,
+    "volume_per_month": null,
+    "current_process": "Persona states: agents answer every ticket by hand from a shared template document."
+  },
+  "incumbent": {
+    "description": "Persona states: manual replies, with no error tracking.",
+    "error_rate": null,
+    "cost_per_case_usd": null
+  },
+  "constraints": {
+    "data_class": "synthetic",
+    "max_budget_usd": "0",
+    "latency_p95_s": null,
+    "deployment": null
+  },
+  "success_criteria": [
+    {
+      "metric": "policy_violation_rate",
+      "target": "Not stated; needs a number before the design is frozen",
+      "rationale": "Persona states that promising a refund outside policy is the worst outcome."
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "How many tickets arrive each month?",
+      "assumption": "None made; volume stays null.",
+      "impact": "Monthly cost cannot be projected."
+    },
+    {
+      "question": "What violation rate is tolerable?",
+      "assumption": "None made.",
+      "impact": "Blocks the decision rule, so evaluation design cannot finish."
+    }
+  ],
+  "risks": [
+    "Without a measured incumbent, any lift is relative to a rules baseline only."
+  ],
+  "simulated": true
+}

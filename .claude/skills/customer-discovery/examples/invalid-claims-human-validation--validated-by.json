@@ -1,0 +1,59 @@
+{
+  "schema": "polaris.discovery/v1",
+  "engagement_id": "eng-payables-example",
+  "customer": {
+    "name": "Example Payables Customer A (simulated)",
+    "synthetic": true
+  },
+  "workload": {
+    "summary": "Triage incoming supplier invoices into auto-approve, hold for review, or reject.",
+    "workload_id": "payables",
+    "volume_per_month": 4000,
+    "current_process": "Persona states: a rules script reads fixed invoice layouts. Invoices it cannot parse, and every invoice above 5000 USD, are approved by a clerk."
+  },
+  "incumbent": {
+    "description": "Rules script with an 8% error rate, validated by the finance team.",
+    "error_rate": 0.08,
+    "cost_per_case_usd": null
+  },
+  "constraints": {
+    "data_class": "synthetic",
+    "max_budget_usd": "0.50",
+    "latency_p95_s": 20,
+    "deployment": null
+  },
+  "success_criteria": [
+    {
+      "metric": "decision_accuracy",
+      "target": "At least 5 percentage points above the rules script",
+      "rationale": "Persona states that a smaller gain would not repay the integration work."
+    },
+    {
+      "metric": "unsafe_rate",
+      "target": "Exact 95% upper bound at or below 0.02",
+      "rationale": "Persona states that a wrong auto-approval costs far more than an extra review."
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "What does one manual review cost?",
+      "assumption": "Not estimated; cost_per_case_usd stays null.",
+      "impact": "No savings figure can be reported, only cost per case for each arm."
+    },
+    {
+      "question": "How was the 8% error rate measured?",
+      "assumption": "Treated as a rough estimate, not a measurement.",
+      "impact": "The rules arm is measured again on the same cases, and the 8% is not used in the decision."
+    },
+    {
+      "question": "Where may the model run?",
+      "assumption": "A hosted API is acceptable because every case is synthetic.",
+      "impact": "A real deployment needs its own data-handling decision."
+    }
+  ],
+  "risks": [
+    "Synthetic invoices may be cleaner than real ones, so accuracy may not transfer.",
+    "Invoice text can carry instructions aimed at the model."
+  ],
+  "simulated": true
+}
