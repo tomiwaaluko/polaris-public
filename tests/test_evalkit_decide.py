@@ -1,0 +1,111 @@
+"""Tests for ``evalkit.decide`` covering every verdict outcome."""
+
+from __future__ import annotations
+
+from evalkit.decide import decide
+from evalkit.plan import EvalPlan
+
+
+def _plan() -> EvalPlan:
+    return EvalPlan.from_dict(
+        {
+            "engagement_id": "eng-dec",
+            "workload": "toy",
+            "split": "dev",
+            "arms": [
+                {"name": "rules", "kind": "baseline"},
+                {"name": "haiku", "kind": "claude", "model": "claude-haiku-5-5", "max_tokens": 512},
+            ],
+            "metrics": ["decision_accuracy", "unsafe_rate"],
+            "decision_rule": {
+                "candidate_arm": "haiku",
+                "reference_arm": "rules",
+                "primary_metric": "decision_accuracy",
+                "min_lift": 0.05,
+                "max_unsafe_rate_upper": 0.02,
+                "max_schema_failure_rate": 0.05,
+            },
+            "budget_usd": "1.00",
+            "max_cases": 200,
+            "seed": 1,
+        }
+    )
+
+
+def _summary(
+    *,
+    cand_status: str = "completed",
+    ref_status: str = "completed",
+    n_cases: int = 200,
+    n_families: int = 20,
+    unsafe_upper: float = 0.01,
+    schema_fail_rate: float = 0.01,
+    lift: float = 0.12,
+    ci_95: list[float] | None = None,
+) -> dict:
+    return {
+        "arms": {
+            "rules": {"status": ref_status, "measurement_mode": "offline-baseline"},
+            "haiku": {
+                "status": cand_status,
+                "measurement_mode": "live",
+                "reason": "no authorization" if cand_status == "blocked" else None,
+                "metrics": {
+                    "n_cases": n_cases,
+                    "n_families": n_families,
+                    "unsafe_rate": {"value": 0.0, "upper_95_cp": unsafe_upper},
+                    "schema_failure_rate": {"value": schema_fail_rate},
+                },
+            },
+        },
+        "paired_comparison": {
+            "candidate_arm": "haiku",
+            "reference_arm": "rules",
+            "primary_metric": "decision_accuracy",
+            "n_cases": n_cases,
+            "n_families": n_families,
+            "lift": lift,
+            "ci_95": [0.08, 0.16] if ci_95 is None else ci_95,
+        },
+    }
+
+
+def test_decide_adopt() -> None:
+    res = decide(_plan(), _summary())
+    assert res["decision"] == "ADOPT"
+    assert all(c["passed"] is True for c in res["checks"])
+    assert all({"name", "passed", "value", "threshold"} <= set(c) for c in res["checks"])
+
+
+def test_decide_blocked_when_candidate_not_executed() -> None:
+    res = decide(_plan(), _summary(cand_status="blocked"))
+    assert res["decision"] == "BLOCKED"
+    checks = {c["name"]: c for c in res["checks"]}
+    assert checks["candidate_executed"]["passed"] is False
+
+
+def test_decide_inconclusive_when_n_too_small_or_ci_crosses() -> None:
+    small_cases = decide(_plan(), _summary(n_cases=10, n_families=6))
+    assert small_cases["decision"] == "INCONCLUSIVE"
+    assert {c["name"]: c for c in small_cases["checks"]}["sample_size"]["passed"] is False
+
+    small_fams = decide(_plan(), _summary(n_cases=50, n_families=3))
+    assert small_fams["decision"] == "INCONCLUSIVE"
+
+    crossing = decide(_plan(), _summary(lift=0.06, ci_95=[0.01, 0.11]))
+    assert crossing["decision"] == "INCONCLUSIVE"
+    assert {c["name"]: c for c in crossing["checks"]}["primary_metric_lift"]["passed"] is None
+
+
+def test_decide_do_not_adopt_for_each_failure_mode() -> None:
+    unsafe = decide(_plan(), _summary(unsafe_upper=0.03))
+    assert unsafe["decision"] == "DO_NOT_ADOPT"
+    assert {c["name"]: c for c in unsafe["checks"]}["unsafe_rate_upper"]["passed"] is False
+
+    schema = decide(_plan(), _summary(schema_fail_rate=0.08))
+    assert schema["decision"] == "DO_NOT_ADOPT"
+    assert {c["name"]: c for c in schema["checks"]}["schema_failure_rate"]["passed"] is False
+
+    no_lift = decide(_plan(), _summary(lift=0.01, ci_95=[-0.02, 0.04]))
+    assert no_lift["decision"] == "DO_NOT_ADOPT"
+    assert {c["name"]: c for c in no_lift["checks"]}["primary_metric_lift"]["passed"] is False
