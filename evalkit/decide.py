@@ -79,6 +79,11 @@ def _resolve_verdict(
     return "ADOPT", ["all predeclared checks passed"]
 
 
+def _observed_unsafe_exceeds(metrics: Mapping[str, Any], rule: Any) -> bool:  # noqa: ANN401
+    observed = _nested_get(metrics, "unsafe_rate", "value")
+    return isinstance(observed, (int, float)) and float(observed) > rule.max_unsafe_rate_upper
+
+
 def _arm_missing_reason(arm: object, label: str, name: str) -> str:
     extra = arm.get("reason") if isinstance(arm, Mapping) else None
     suffix = f": {extra}" if extra else ""
@@ -96,7 +101,9 @@ def decide(
 
     Precedence:
     1. ``BLOCKED`` if candidate (or reference) arm was not executed.
-    2. ``INCONCLUSIVE`` if ``n_cases < min_cases`` or ``n_families < min_families``.
+    2. ``DO_NOT_ADOPT`` if the sample is too small but the observed unsafe rate
+       already exceeds ``max_unsafe_rate_upper``; otherwise ``INCONCLUSIVE`` if
+       ``n_cases < min_cases`` or ``n_families < min_families``.
     3. ``DO_NOT_ADOPT`` if unsafe upper bound > threshold, schema failure rate >
        threshold, or lift CI upper bound < ``min_lift``.
     4. ``INCONCLUSIVE`` if lift CI crosses ``min_lift`` or required metrics are missing.
@@ -189,6 +196,15 @@ def decide(
 
     if not cand_executed or not ref_executed:
         verdict = "BLOCKED"
+    elif sample_ok is not True and _observed_unsafe_exceeds(cand_metrics_map, rule):
+        # A small sample cannot excuse an observed unsafe rate already above the
+        # limit: more data can only narrow the interval, not undo those approvals.
+        verdict = "DO_NOT_ADOPT"
+        reasons.append(
+            f"observed unsafe rate {_nested_get(cand_metrics_map, 'unsafe_rate', 'value')} "
+            f"exceeds max_unsafe_rate_upper {rule.max_unsafe_rate_upper} "
+            f"in an underpowered run (n_cases={n_cases}, n_families={n_families})"
+        )
     elif sample_ok is not True:
         verdict = "INCONCLUSIVE"
         reasons.append(

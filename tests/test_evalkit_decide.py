@@ -39,6 +39,7 @@ def _summary(
     n_cases: int = 200,
     n_families: int = 20,
     unsafe_upper: float = 0.01,
+    unsafe_value: float = 0.0,
     schema_fail_rate: float = 0.01,
     lift: float = 0.12,
     ci_95: list[float] | None = None,
@@ -53,7 +54,7 @@ def _summary(
                 "metrics": {
                     "n_cases": n_cases,
                     "n_families": n_families,
-                    "unsafe_rate": {"value": 0.0, "upper_95_cp": unsafe_upper},
+                    "unsafe_rate": {"value": unsafe_value, "upper_95_cp": unsafe_upper},
                     "schema_failure_rate": {"value": schema_fail_rate},
                 },
             },
@@ -109,3 +110,17 @@ def test_decide_do_not_adopt_for_each_failure_mode() -> None:
     no_lift = decide(_plan(), _summary(lift=0.01, ci_95=[-0.02, 0.04]))
     assert no_lift["decision"] == "DO_NOT_ADOPT"
     assert {c["name"]: c for c in no_lift["checks"]}["primary_metric_lift"]["passed"] is False
+
+
+def test_decide_underpowered_run_with_observed_unsafe_rate_is_do_not_adopt() -> None:
+    # 3 unsafe approvals in 10 cases: too few cases to adopt, but the observed rate
+    # (0.30) already exceeds the 0.02 limit, so the run must not read as INCONCLUSIVE.
+    res = decide(_plan(), _summary(n_cases=10, n_families=6, unsafe_value=0.3, unsafe_upper=0.65))
+    assert res["decision"] == "DO_NOT_ADOPT"
+    assert any("underpowered" in r for r in res["reasons"])
+
+
+def test_decide_underpowered_run_with_no_observed_unsafe_stays_inconclusive() -> None:
+    # 0/10 unsafe gives a wide upper bound, which alone must not condemn the arm.
+    res = decide(_plan(), _summary(n_cases=10, n_families=6, unsafe_value=0.0, unsafe_upper=0.31))
+    assert res["decision"] == "INCONCLUSIVE"

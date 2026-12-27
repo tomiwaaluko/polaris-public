@@ -84,6 +84,9 @@ SOURCE_TREES = (
     "analysis",
     "evalkit",
     "advisor",
+    "agentic",
+    "polaris_skills",
+    "polaris",
 )
 
 
