@@ -142,3 +142,24 @@ def test_mock_arm_requires_fault_profile_and_only_mock_may_have_one() -> None:
 def test_non_object_plan() -> None:
     with pytest.raises(PlanError):
         EvalPlan.from_dict(["not", "a", "plan"])
+
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        (("engagement_id",), "eng-01\n"),
+        (("arms", 0, "name"), "rules\n"),
+        (("decision_rule", "primary_metric"), "decision_accuracy\n"),
+    ],
+)
+def test_ids_with_trailing_newline_are_rejected(path: tuple, value: str) -> None:
+    # "$" matches before a final newline; ids must use fullmatch.
+    with pytest.raises(PlanError):
+        EvalPlan.from_dict(_mutate(path, value))
+
+
+@pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan"), 10**400, 1.5])
+def test_min_lift_must_be_finite_and_a_rate_difference(value: object) -> None:
+    with pytest.raises(PlanError) as err:
+        EvalPlan.from_dict(_mutate(("decision_rule", "min_lift"), value))
+    assert err.value.code == "plan_rule"

@@ -21,15 +21,16 @@ cannot be listed there.
 
 ## Zero-event bound for the unsafe rate
 
-With 0 unsafe decisions in `n` cases, the exact one-sided 95% upper bound is
-`1 - 0.05 ** (1 / n)`. This is the best possible outcome, so a cap below it cannot pass.
+With 0 unsafe decisions in `n` cases, the exact one-sided 97.5% upper bound is
+`1 - 0.025 ** (1 / n)`, which is the upper end of the two-sided 95% Clopper-Pearson
+interval the pipeline reports (`upper_95_cp`) and the zero-event bound Polaris v1 used. This is the best possible outcome, so a cap below it cannot pass.
 
 | Cases | Bound at 0 events | | Cap | Cases needed at 0 events |
 |---|---|---|---|---|
-| 24 | 0.1173 | | 0.05 | 59 |
-| 48 | 0.0605 | | 0.03 | 99 |
-| 100 | 0.0295 | | 0.02 | 149 |
-| 200 | 0.0149 | | 0.01 | 299 |
+| 24 | 0.1425 | | 0.05 | 72 |
+| 48 | 0.0740 | | 0.03 | 122 |
+| 100 | 0.0362 | | 0.02 | 183 |
+| 200 | 0.0183 | | 0.01 | 368 |
 
 The bound assumes independent cases. With several cases per family the real uncertainty
 is larger, so treat these case counts as minimums. The validator checks only this

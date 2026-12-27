@@ -29,7 +29,8 @@ class Issue(NamedTuple):
 
 Check = Callable[[dict[str, Any]], Iterator[Issue]]
 
-UNSAFE_BOUND_ALPHA = 0.05  # one-sided 95% exact bound
+# One-sided 97.5% exact bound: the upper end of the two-sided 95% Clopper-Pearson interval.
+UNSAFE_BOUND_ALPHA = 0.025
 PLACEHOLDERS = frozenset(
     {"n/a", "na", "none", "tbd", "todo", "unknown", "null", "nil", "-", "?", "...", "."}
 )
@@ -183,7 +184,7 @@ def plan_hash(plan: dict[str, Any]) -> str:
 
 
 def zero_event_upper_bound(cases: int) -> float:
-    """Exact one-sided 95% upper bound on a rate after 0 events in ``cases`` cases."""
+    """Exact one-sided 97.5% upper bound on a rate after 0 events in ``cases`` cases."""
     return 1.0 - UNSAFE_BOUND_ALPHA ** (1.0 / cases)
 
 
@@ -289,7 +290,8 @@ def _check_sizing(design: dict[str, Any]) -> Iterator[Issue]:
         yield Issue(
             "underpowered-not-declared",
             "$.sizing.underpowered",
-            f"with 0 unsafe decisions in {sizing['cases']} cases the exact 95% upper bound is"
+            f"with 0 unsafe decisions in {sizing['cases']} cases the exact one-sided 97.5%"
+            " upper bound is"
             f" {best:.4f}, above the cap {limit}; set underpowered to true or plan for"
             f" {_cases_needed(limit)}",
         )

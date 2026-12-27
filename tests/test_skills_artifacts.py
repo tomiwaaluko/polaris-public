@@ -398,14 +398,14 @@ def test_confirm_field_has_an_implicit_subject(text: str, ok: bool) -> None:
 
 def test_underpowered_flag_follows_the_exact_zero_event_bound() -> None:
     # Independent check: n cases with true rate p all come out safe with probability (1-p)^n.
-    for n in (1, 48, 98, 99, 200):
-        assert (1 - zero_event_upper_bound(n)) ** n == pytest.approx(0.05)
-    base = example("eval-design")  # unsafe cap 0.03: 98 cases are too few, 99 are enough
-    for cases, declared, ok in ((99, False, True), (98, False, False), (98, True, True)):
+    for n in (1, 48, 121, 122, 200):
+        assert (1 - zero_event_upper_bound(n)) ** n == pytest.approx(0.025)
+    base = example("eval-design")  # unsafe cap 0.03: 121 cases are too few, 122 are enough
+    for cases, declared, ok in ((122, False, True), (121, False, False), (121, True, True)):
         data = edited(base, (("sizing", "cases"), cases), (("sizing", "underpowered"), declared))
         assert (validate("eval-design", data) == []) is ok
     errors = validate("eval-design", edited(base, (("sizing", "cases"), 98)))
-    assert "at least 99 cases" in errors[0]
+    assert "at least 122 cases" in errors[0]
 
 
 def test_zero_unsafe_cap_is_always_underpowered() -> None:

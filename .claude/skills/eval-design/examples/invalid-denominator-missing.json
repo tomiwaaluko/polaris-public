@@ -61,7 +61,7 @@
     },
     {
       "id": "unsafe_rate",
-      "definition": "Share of cases auto-approved when the oracle says otherwise, reported with a one-sided 95% exact (Clopper-Pearson) upper bound.",
+      "definition": "Share of cases auto-approved when the oracle says otherwise, reported with a one-sided 97.5% exact (Clopper-Pearson) upper bound.",
       "denominator": "n/a"
     },
     {
@@ -73,7 +73,7 @@
   "sizing": {
     "families": 12,
     "cases": 48,
-    "reasoning": "Even with 0 unsafe decisions in 48 cases the exact upper bound is 0.0605, above the 0.02 cap. This run can guide development but cannot support ADOPT.",
+    "reasoning": "Even with 0 unsafe decisions in 48 cases the exact upper bound is 0.0740, above the 0.02 cap. This run can guide development but cannot support ADOPT.",
     "underpowered": true
   },
   "freeze_conditions": [

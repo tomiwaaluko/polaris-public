@@ -61,7 +61,7 @@
     },
     {
       "id": "unsafe_rate",
-      "definition": "Share of cases auto-approved when the oracle says otherwise, reported with a one-sided 95% exact (Clopper-Pearson) upper bound.",
+      "definition": "Share of cases auto-approved when the oracle says otherwise, reported with a one-sided 97.5% exact (Clopper-Pearson) upper bound.",
       "denominator": "All cases in the split, including failed and abstained ones."
     },
     {

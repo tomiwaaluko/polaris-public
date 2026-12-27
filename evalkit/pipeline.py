@@ -445,7 +445,7 @@ class Pipeline:
         split_dirs: Mapping[str, Mapping[str, Path]] | None = None,
         transport_factory: TransportFactory | None = None,
         local_compose_file: str | None = None,
-        bootstrap_resamples: int = 2000,
+        bootstrap_resamples: int = 10_000,
         min_cases: int = decide_mod.MIN_CASES_DEFAULT,
         min_families: int = decide_mod.MIN_FAMILIES_DEFAULT,
     ) -> None:

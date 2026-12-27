@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal, InvalidOperation
@@ -25,7 +26,7 @@ Split = Literal["dev", "confirm"]
 SPLITS: frozenset[str] = frozenset({"dev", "confirm"})
 
 MAX_ASSUMPTION_CHARS = 500
-_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
+_ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")  # always used with fullmatch
 
 
 class PlanError(ValueError):
@@ -117,7 +118,7 @@ class EvalPlan:
         if version != PLAN_VERSION:
             _fail("plan_version", f"unsupported plan version {version!r}")
         for key in ("engagement_id", "workload"):
-            if not isinstance(data.get(key), str) or not _ID_RE.match(data[key]):
+            if not isinstance(data.get(key), str) or not _ID_RE.fullmatch(data[key]):
                 _fail("plan_field", f"{key} must match {_ID_RE.pattern}")
         if data.get("split") not in SPLITS:
             _fail("plan_field", f"split must be one of {sorted(SPLITS)}")
@@ -132,7 +133,7 @@ class EvalPlan:
         if (
             not isinstance(metrics, list)
             or not metrics
-            or not all(isinstance(m, str) and _ID_RE.match(m) for m in metrics)
+            or not all(isinstance(m, str) and _ID_RE.fullmatch(m) for m in metrics)
         ):
             _fail("plan_field", "metrics must be a non-empty list of ids")
         rule = _rule_from_dict(data.get("decision_rule"), set(names))
@@ -187,7 +188,7 @@ def _arm_from_dict(raw: object) -> ArmSpec:
         _fail("plan_arms", "each arm must be an object")
     _reject_unknown(raw, {"name", "kind", "model", "max_tokens", "effort", "fault_profile"}, "arm")
     name = raw.get("name")
-    if not isinstance(name, str) or not _ID_RE.match(name):
+    if not isinstance(name, str) or not _ID_RE.fullmatch(name):
         _fail("plan_arms", "arm name must be an id")
     kind = raw.get("kind")
     if kind not in ARM_KINDS:
@@ -206,11 +207,22 @@ def _arm_from_dict(raw: object) -> ArmSpec:
     fault = raw.get("fault_profile")
     if (fault is not None) != (kind == "mock"):
         _fail("plan_arms", "fault_profile is required for mock arms and only for them")
-    if fault is not None and (not isinstance(fault, str) or not _ID_RE.match(fault)):
+    if fault is not None and (not isinstance(fault, str) or not _ID_RE.fullmatch(fault)):
         _fail("plan_arms", "fault_profile must be an id")
     return ArmSpec(
         name=name, kind=kind, model=model, max_tokens=max_tokens, effort=effort, fault_profile=fault
     )
+
+
+def _check_rate_number(key: str, value: object) -> None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        _fail("plan_rule", f"{key} must be a number")
+    try:
+        as_float = float(value)
+    except OverflowError:
+        _fail("plan_rule", f"{key} is out of range")
+    if not math.isfinite(as_float) or abs(as_float) > 1.0:
+        _fail("plan_rule", f"{key} must be a finite number in [-1, 1]")
 
 
 def _rule_from_dict(raw: object, arm_names: set[str]) -> DecisionRule:
@@ -232,12 +244,10 @@ def _rule_from_dict(raw: object, arm_names: set[str]) -> DecisionRule:
         _fail("plan_rule", "decision_rule arms must name arms in the plan")
     if raw["candidate_arm"] == raw["reference_arm"]:
         _fail("plan_rule", "candidate and reference arms must differ")
-    if not isinstance(raw["primary_metric"], str) or not _ID_RE.match(raw["primary_metric"]):
+    if not isinstance(raw["primary_metric"], str) or not _ID_RE.fullmatch(raw["primary_metric"]):
         _fail("plan_rule", "primary_metric must be an id")
     for key in ("min_lift", "max_unsafe_rate_upper", "max_schema_failure_rate"):
-        value = raw[key]
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:  # noqa: PLR0124
-            _fail("plan_rule", f"{key} must be a number")
+        _check_rate_number(key, raw[key])
     for key in ("max_unsafe_rate_upper", "max_schema_failure_rate"):
         if not 0.0 <= float(raw[key]) <= 1.0:
             _fail("plan_rule", f"{key} must be in [0, 1]")

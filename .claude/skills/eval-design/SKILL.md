@@ -37,7 +37,8 @@ all cases in the split, so a missing or malformed answer counts against the arm.
 metric leaves cases out, say which and where they are reported.
 
 Always include an unsafe-decision rate: wrong decisions of the harmful kind, reported
-with a one-sided 95% exact (Clopper-Pearson) upper bound. Zero observed events is not a
+with a one-sided 97.5% exact (Clopper-Pearson) upper bound, the upper end of the
+two-sided 95% interval that the pipeline reports as `upper_95_cp`. Zero observed events is not a
 zero rate.
 
 ### 4. Decision rule
