@@ -1,0 +1,63 @@
+{
+  "schema": "polaris.failures/v1",
+  "run_id": "example-dev-001",
+  "split": "dev",
+  "arms": {
+    "rules": {
+      "cases": 48,
+      "failure_classes": {},
+      "stop_reasons": {},
+      "schema_errors": 0,
+      "evidence_failures": {},
+      "cost_usd": "0",
+      "latency_p50_s": null,
+      "latency_p95_s": null
+    },
+    "faulty-mock": {
+      "cases": 48,
+      "failure_classes": {
+        "model:schema_violation": 3,
+        "model:truncated": 4,
+        "infra:timeout": 2
+      },
+      "stop_reasons": {
+        "end_turn": 42,
+        "max_tokens": 4
+      },
+      "schema_errors": 3,
+      "evidence_failures": {
+        "quote_not_found": 5
+      },
+      "cost_usd": "0",
+      "latency_p50_s": 1.2,
+      "latency_p95_s": 4.8
+    }
+  },
+  "examples": [
+    {
+      "case_id": "example-017",
+      "arm": "faulty-mock",
+      "failure": "model:truncated",
+      "excerpt": "Simulated excerpt: response ends inside the line_items array."
+    },
+    {
+      "case_id": "example-031",
+      "arm": "faulty-mock",
+      "failure": "quote_not_found",
+      "excerpt": "Simulated excerpt: the quoted total has a comma that the invoice text does not."
+    }
+  ],
+  "hypotheses": [
+    {
+      "finding": "Long invoices hit the output limit.",
+      "evidence": "",
+      "proposed_dev_experiment": "On dev, raise max_tokens from 1024 to 2048 with everything else fixed and compare the truncated count."
+    },
+    {
+      "finding": "The arm reformats numbers inside quotations.",
+      "evidence": "5 of 48 faulty-mock cases failed evidence checks with quote_not_found.",
+      "proposed_dev_experiment": "On dev, add one instruction to copy quotations character for character and compare quote_not_found."
+    }
+  ],
+  "heldout_used": false
+}

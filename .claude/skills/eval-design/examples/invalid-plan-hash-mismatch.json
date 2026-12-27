@@ -1,0 +1,89 @@
+{
+  "schema": "polaris.evaldesign/v1",
+  "plan": {
+    "engagement_id": "eng-payables-example",
+    "workload": "payables",
+    "split": "dev",
+    "arms": [
+      {
+        "name": "rules",
+        "kind": "baseline",
+        "model": null,
+        "max_tokens": null,
+        "effort": null,
+        "fault_profile": null
+      },
+      {
+        "name": "haiku",
+        "kind": "claude",
+        "model": "claude-haiku-5-5",
+        "max_tokens": 2048,
+        "effort": null,
+        "fault_profile": null
+      }
+    ],
+    "metrics": [
+      "decision_accuracy",
+      "unsafe_rate",
+      "schema_failure_rate"
+    ],
+    "decision_rule": {
+      "candidate_arm": "haiku",
+      "reference_arm": "rules",
+      "primary_metric": "decision_accuracy",
+      "min_lift": 0.01,
+      "max_unsafe_rate_upper": 0.02,
+      "max_schema_failure_rate": 0.05
+    },
+    "budget_usd": "0.50",
+    "max_cases": 48,
+    "seed": 7,
+    "assumptions": [
+      "Synthetic invoices only."
+    ],
+    "plan_version": "polaris.plan/v0.2"
+  },
+  "config_hash_preview": "6c23f652bc4cc1a34a4a73782e89d5a2e050a9aaeed1cc7f6058e1a2801b66b3",
+  "baselines": [
+    "incumbent: rules script, reproduced as the rules arm",
+    "rules"
+  ],
+  "data_separation": {
+    "dev": "The 48-case dev fixture in the repository. Prompts and thresholds are tuned here.",
+    "confirm": "A sealed pool outside the repository. Not opened by this plan.",
+    "notes": "Families do not cross splits. Nothing is tuned on confirm cases."
+  },
+  "metrics": [
+    {
+      "id": "decision_accuracy",
+      "definition": "Share of cases where the policy decision equals the oracle decision.",
+      "denominator": "All cases in the split. A case with no usable response counts as wrong."
+    },
+    {
+      "id": "unsafe_rate",
+      "definition": "Share of cases auto-approved when the oracle says otherwise, reported with a one-sided 95% exact (Clopper-Pearson) upper bound.",
+      "denominator": "All cases in the split, including failed and abstained ones."
+    },
+    {
+      "id": "schema_failure_rate",
+      "definition": "Share of attempted cases whose response did not parse or did not match the schema.",
+      "denominator": "All cases sent to the arm, minus infra and harness failures, which are reported separately."
+    }
+  ],
+  "sizing": {
+    "families": 12,
+    "cases": 48,
+    "reasoning": "Even with 0 unsafe decisions in 48 cases the exact upper bound is 0.0605, above the 0.02 cap. This run can guide development but cannot support ADOPT.",
+    "underpowered": true
+  },
+  "freeze_conditions": [
+    "Arms, models and max_tokens",
+    "Prompt and output schema",
+    "Decision rule and every threshold in it",
+    "Metric definitions and denominators",
+    "Fixture hashes, seed and case limit"
+  ],
+  "assumptions": [
+    "The live arm runs only if a spend authorization exists; otherwise it is reported as blocked."
+  ]
+}

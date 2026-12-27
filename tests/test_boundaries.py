@@ -73,7 +73,12 @@ IMPORT_BOUNDARIES: dict[str, set[str]] = {
     "grader": {"adapters", "customers", "generator"} | TRANSPORT | DRIVERS,
     "adapters": {"grader", "customers", "generator"} | DRIVERS,
     "customers": {"grader", "adapters"} | TRANSPORT | DRIVERS,
+    # Validates Advisor artifacts, so it must stay as label-blind as the Advisor.
+    "polaris_skills": {"grader", "adapters", "customers", "generator"} | TRANSPORT | DRIVERS,
 }
+# The skill validators are for the Advisor side; the lower tiers have no use for them.
+for _tree in ("grader", "adapters", "customers"):
+    IMPORT_BOUNDARIES[_tree].add("polaris_skills")
 
 # Trees whose sources must never be copied verbatim into another tree.
 SOURCE_TREES = (
@@ -183,6 +188,9 @@ def test_injected_transport_import_into_grader_is_caught(tmp_path: Path, name: s
         ("customers", "from grader.scorer import grade_case\n"),
         ("adapters", "from customers.wardgate import generator\n"),
         ("adapters", "import grader.spans\n"),
+        ("customers", "import polaris_skills\n"),
+        ("polaris_skills", "from grader.scorer import grade_case\n"),
+        ("polaris_skills", "from evalkit.plan import EvalPlan\n"),
     ],
 )
 def test_injected_cross_tree_import_is_caught(tmp_path: Path, tree: str, source: str) -> None:

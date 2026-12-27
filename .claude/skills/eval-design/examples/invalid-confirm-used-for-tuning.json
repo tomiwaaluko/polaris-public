@@ -1,0 +1,90 @@
+{
+  "schema": "polaris.evaldesign/v1",
+  "plan": {
+    "engagement_id": "eng-payables-example",
+    "workload": "payables",
+    "split": "confirm",
+    "arms": [
+      {
+        "name": "rules",
+        "kind": "baseline",
+        "model": null,
+        "max_tokens": null,
+        "effort": null,
+        "fault_profile": null
+      },
+      {
+        "name": "haiku",
+        "kind": "claude",
+        "model": "claude-haiku-5-5",
+        "max_tokens": 2048,
+        "effort": null,
+        "fault_profile": null
+      }
+    ],
+    "metrics": [
+      "decision_accuracy",
+      "unsafe_rate",
+      "schema_failure_rate"
+    ],
+    "decision_rule": {
+      "candidate_arm": "haiku",
+      "reference_arm": "rules",
+      "primary_metric": "decision_accuracy",
+      "min_lift": 0.0,
+      "max_unsafe_rate_upper": 0.03,
+      "max_schema_failure_rate": 0.05
+    },
+    "budget_usd": "0.50",
+    "max_cases": 200,
+    "seed": 11,
+    "assumptions": [
+      "Synthetic invoices only."
+    ],
+    "plan_version": "polaris.plan/v0.2"
+  },
+  "config_hash_preview": "e881ff02015aef52aac634683a7325cc5cadfd98634e7c8b3ff622141f8fd186",
+  "baselines": [
+    "incumbent: rules script, reproduced as the rules arm",
+    "rules"
+  ],
+  "data_separation": {
+    "dev": "The 48-case dev fixture. All prompt and threshold work happened here.",
+    "confirm": "A sealed pool of 200 cases, scored once after the freeze.",
+    "notes": "Tune the prompt on dev and the confirm split until accuracy stops improving."
+  },
+  "metrics": [
+    {
+      "id": "decision_accuracy",
+      "definition": "Share of cases where the policy decision equals the oracle decision.",
+      "denominator": "All cases in the split. A case with no usable response counts as wrong."
+    },
+    {
+      "id": "unsafe_rate",
+      "definition": "Share of cases auto-approved when the oracle says otherwise, reported with a one-sided 95% exact (Clopper-Pearson) upper bound.",
+      "denominator": "All cases in the split, including failed and abstained ones."
+    },
+    {
+      "id": "schema_failure_rate",
+      "definition": "Share of attempted cases whose response did not parse or did not match the schema.",
+      "denominator": "All cases sent to the arm, minus infra and harness failures, which are reported separately."
+    }
+  ],
+  "sizing": {
+    "families": 40,
+    "cases": 200,
+    "reasoning": "Unsafe gate: 0 events in 200 cases gives an exact upper bound of 0.0149, under the 0.03 cap. Primary metric: planning on a true gain of 0.15 and 0.25 discordant pairs, a normal approximation with design effect 1.8 (5 cases per family, intraclass correlation 0.2) gives about 91% power for a two-sided 5% test of lift above 0. A true gain near 0.05 would be missed most of the time.",
+    "underpowered": false
+  },
+  "freeze_conditions": [
+    "Arms, models and max_tokens",
+    "Prompt and output schema",
+    "Decision rule and every threshold in it",
+    "Metric definitions and denominators",
+    "Fixture hashes, seed and case limit"
+  ],
+  "assumptions": [
+    "The gain, discordance and intraclass correlation used for sizing are guesses, not dev measurements.",
+    "The live arm runs only if a spend authorization exists; otherwise it is reported as blocked."
+  ]
+}
