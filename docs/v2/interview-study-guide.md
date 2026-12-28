@@ -157,8 +157,11 @@ v0.2 code.
   - In v0.2, no live run: there were no credentials and no authorized budget. The live
     paths are built, gated and tested offline. See `claims.md` V16.
 - *"Why is your demo's verdict DO_NOT_ADOPT?"* The candidate is a fault-injected mock with
-  a 38% schema failure rate. It exists to prove the pipeline catches failures. It is
-  labeled "pipeline test only".
+  18/60 model-class failures (30%) and 5/60 infra timeouts. It exists to prove the pipeline
+  catches failures. It is labeled "pipeline test only".
+- *"What did review change?"* A simulated critique found the schema gate counted timeouts as
+  model failures, and the Advisor sized safety over families while scoring used cases. Both
+  were fixed before the freeze, with tests. See `personas-and-case-study.md`.
 - *"Why trust synthetic data?"* Don't, for real-world performance. It shows the method and
   the machinery. It gives exact oracles and controlled failure families such as injection
   and boundaries. It says nothing about production prevalence.

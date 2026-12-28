@@ -35,6 +35,12 @@ precedence, so rename it while you work here.
 
 ## Use from the Agent SDK
 
+This is a different configuration from the Advisor's. The Advisor's SDK adapter
+(`advisor/sdk.py`) runs with `setting_sources=[]`, `skills=[]` and no built-in tools, so
+it never loads these Skills. The demo and the integration test check the artifacts it
+produces with `polaris_skills.validation.validate` instead. The setup below loads project settings and enables the Skill tool, which gives the
+session more than the Advisor gets. Use it for interactive work, not for unattended runs.
+
 The SDK loads skills from disk. There is no API for registering them in code. Point
 `cwd` at this repository, load only project settings, and list the skills by name:
 

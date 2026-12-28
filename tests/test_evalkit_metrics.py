@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from evalkit.metrics import clopper_pearson_upper, compute_arm_metrics, paired_cluster_bootstrap
+from evalkit.metrics import (
+    clopper_pearson_upper,
+    compute_arm_metrics,
+    origin_of_failure,
+    paired_cluster_bootstrap,
+)
 
 
 def test_clopper_pearson_reference_values() -> None:
@@ -181,3 +186,49 @@ def test_paired_cluster_bootstrap_seeded_and_accurate() -> None:
             primary_metric="decision_accuracy",
             seed=1,
         )
+
+
+def test_schema_failure_rate_counts_only_model_failures() -> None:
+    """Protocol v0.2 keeps model, infra and harness failures separate.
+
+    A timeout is not a schema failure, so an outage cannot trip the extractor's schema gate.
+    """
+    scores = [
+        _score("c1", family="f1"),
+        _score("c2", family="f1", completed=False, failure_class="model:invalid_json"),
+        _score("c3", family="f2", completed=False, failure_class="model:case_id_mismatch"),
+        _score("c4", family="f2", completed=False, failure_class="infra:timeout"),
+        _score("c5", family="f3", completed=False, failure_class="harness:case_id_mismatch"),
+        _score("c6", family="f3", completed=False, failure_class="garbage-without-origin"),
+    ]
+    outputs = [_output(s["case_id"], 0.1, 0) for s in scores]
+    m = compute_arm_metrics(scores, outputs, mode="live")
+    assert m["schema_failure_rate"] == {
+        "value": pytest.approx(2 / 6),
+        "numerator": 2,
+        "denominator": 6,
+    }
+    assert m["infra_failure_rate"] == {
+        "value": pytest.approx(1 / 6),
+        "numerator": 1,
+        "denominator": 6,
+    }
+    # An unprefixed failure string is a harness defect and is never charged to the model.
+    assert m["harness_failure_rate"]["numerator"] == 2
+    assert m["noncompletion_rate"]["numerator"] == 5
+    assert m["failure_counts"]["infra:timeout"] == 1
+
+
+@pytest.mark.parametrize(
+    ("failure", "origin"),
+    [
+        ("model:refusal", "model"),
+        ("infra:timeout", "infra"),
+        ("harness:invalid_envelope", "harness"),
+        ("model", "harness"),
+        ("other:x", "harness"),
+        ("", "harness"),
+    ],
+)
+def test_origin_of_failure(failure: str, origin: str) -> None:
+    assert origin_of_failure(failure) == origin

@@ -21,6 +21,7 @@ record, and the commits are left unamended so that history is not rewritten.
 | Integration | Merge conflicts, unsafe-bound reconciliation, plan hardening, `polaris` CLI and demo, CI, Advisor-on-real-pipeline test, these docs | Claude Opus 5.5, Claude Code (orchestrator) | same | n/a |
 | Review: eval correctness | Metrics, decision rule, bootstrap, oracle and workload | Claude Fable 5.2, Devin | n/a (read-only) | orchestrator verifies findings |
 | Review: security and threat | Oracle isolation, freeze, spend, SDK lockdown, untrusted text | GPT-6.3 Astra, Codex: **failed on a usage limit, no report**. Relaunched on Claude Opus 5.6, Claude Code | n/a (read-only) | orchestrator verifies findings |
+| Simulated personas, critique and case study | Technical lead, security, business owner, critic; claims audit | GPT-6.3 Astra, Codex (`codex_2`, reasoning effort high), after a Claude Fable 5.2 attempt failed for lack of usage credits | `docs/v2/personas-and-case-study.md` (header and status table by the orchestrator) | orchestrator verified 5 findings; all confirmed; 4 fixed, 1 kept as a stated limit |
 
 ## Notes on independence
 

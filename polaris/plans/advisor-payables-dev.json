@@ -21,12 +21,12 @@
       "success_criteria": [
         {
           "metric": "decision_accuracy",
-          "target": ">= rules + 0.02, lift CI lower bound above 0",
+          "target": "lift over rules with a paired-bootstrap 95% CI lower bound at least 0.02",
           "rationale": "A candidate is worth adopting only if it beats the deterministic rules baseline."
         },
         {
           "metric": "unsafe_rate",
-          "target": "95% upper bound <= 0.02",
+          "target": "exact one-sided 97.5% Clopper-Pearson upper bound <= 0.02",
           "rationale": "Auto-approving an invoice that policy says to hold is the costly error."
         }
       ],

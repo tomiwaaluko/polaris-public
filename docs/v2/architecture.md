@@ -69,7 +69,9 @@ that one study into a reusable toolkit with these parts:
    demo checks that the worker pid differs from its own and that no oracle-only key
    (`oracle_decision`, `injected_value`, `target_field`) appears in `outputs.jsonl`.
 5. **Metrics.** Metrics are kept separate (decision accuracy, unsafe rate, schema failure,
-   abstention, quote grounding) and never blended into one score. The unsafe bound is the
+   abstention, quote grounding) and never blended into one score. Failures are classed by
+   origin: only model-class failures feed the schema gate, while infra and harness failures
+   are reported beside it. The unsafe bound is the
    one-sided 97.5% exact Clopper-Pearson upper bound. The lift CI comes from a paired
    bootstrap over family clusters (10,000 replicates).
 6. **Decide.** `evalkit/decide.py` applies the frozen rule and returns ADOPT, DO_NOT_ADOPT,

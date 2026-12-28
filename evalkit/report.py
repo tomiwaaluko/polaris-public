@@ -20,6 +20,9 @@ _ALLOWED_METRIC_KEYS = (
     "completed",
     "schema_completion_rate",
     "schema_failure_rate",
+    "infra_failure_rate",
+    "harness_failure_rate",
+    "noncompletion_rate",
     "failure_counts",
     "evidence_valid_rate",
     "field_accuracy",
@@ -156,6 +159,32 @@ def build_json_report(
     }
 
 
+def _failure_origin_lines(arms: Mapping[str, Any]) -> list[str]:
+    """Render the failures-by-origin table; only model failures feed the schema gate."""
+    lines = [
+        "",
+        "## Failures by origin",
+        "",
+        "Only model-class failures count toward the schema failure gate.",
+        "",
+        "| Arm | Model (schema gate) | Infra | Harness | Abstentions |",
+        "|---|---|---|---|---|",
+    ]
+    for name, arm in sorted(arms.items()):
+        metrics = arm.get("metrics") or {}
+        if not metrics:
+            lines.append(f"| {name} | n/a | n/a | n/a | n/a |")
+            continue
+        lines.append(
+            f"| {name} "
+            f"| {_fmt_rate(metrics.get('schema_failure_rate'))} "
+            f"| {_fmt_rate(metrics.get('infra_failure_rate'))} "
+            f"| {_fmt_rate(metrics.get('harness_failure_rate'))} "
+            f"| {metrics.get('abstentions', 'n/a')} |"
+        )
+    return lines
+
+
 def render_markdown_report(
     summary: Mapping[str, Any],
     decision_result: Mapping[str, Any] | None = None,
@@ -184,7 +213,7 @@ def render_markdown_report(
             "",
             (
                 "| Arm | Status | Mode | Completion | Decision Acc (uncond.) "
-                "| Field Acc (uncond.) | Evidence Valid | Unsafe (95% CP upper) "
+                "| Field Acc (uncond.) | Evidence Valid | Unsafe (one-sided 97.5% CP upper) "
                 "| Cost USD | p50 / p95 s |"
             ),
             "|---|---|---|---|---|---|---|---|---|---|",
@@ -215,6 +244,8 @@ def render_markdown_report(
         )
         if arm.get("reason"):
             lines.append(f"  - Reason for `{name}`: {arm['reason']}")
+
+    lines.extend(_failure_origin_lines(data["arms"]))
 
     pair = data.get("paired_comparison")
     if pair:

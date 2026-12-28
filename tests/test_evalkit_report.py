@@ -91,3 +91,25 @@ def test_report_banners_and_sanitization(tmp_path: Path) -> None:
     assert paths["markdown"].is_file()
     assert b"\r\n" not in paths["markdown"].read_bytes()
     assert b"\r\n" not in paths["json"].read_bytes()
+
+
+def test_report_separates_failures_by_origin() -> None:
+    summary = _summary(mode="mock")
+    metrics = summary["arms"]["rules"]["metrics"]
+    metrics["schema_failure_rate"] = {"value": 0.125, "numerator": 3, "denominator": 24}
+    metrics["infra_failure_rate"] = {"value": 0.25, "numerator": 6, "denominator": 24}
+    metrics["harness_failure_rate"] = {"value": 0.0, "numerator": 0, "denominator": 24}
+    metrics["noncompletion_rate"] = {"value": 0.375, "numerator": 9, "denominator": 24}
+    metrics["abstentions"] = 2
+
+    report = build_json_report(summary)
+    kept = report["arms"]["rules"]["metrics"]
+    assert kept["infra_failure_rate"]["numerator"] == 6
+    assert kept["noncompletion_rate"]["numerator"] == 9
+
+    md = render_markdown_report(summary)
+    assert "## Failures by origin" in md
+    row = next(line for line in md.splitlines() if line.startswith("| rules |") and "3/24" in line)
+    assert "6/24" in row
+    assert "0/24" in row
+    assert row.rstrip().endswith("| 2 |")

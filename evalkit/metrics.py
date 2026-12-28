@@ -110,6 +110,16 @@ def _extract_cost_picousd(output: Mapping[str, Any]) -> int:
     return 0
 
 
+def origin_of_failure(failure: str) -> str:
+    """``model``, ``infra`` or ``harness`` from a ``<origin>:<code>`` failure string.
+
+    Anything without a known origin prefix is counted as ``harness``: a malformed failure
+    string is a harness defect, and it must not be charged to the model.
+    """
+    head, sep, _ = failure.partition(":")
+    return head if sep and head in {"model", "infra", "harness"} else "harness"
+
+
 def compute_arm_metrics(
     scores: Sequence[Mapping[str, Any]],
     outputs: Sequence[Mapping[str, Any]],
@@ -122,6 +132,10 @@ def compute_arm_metrics(
     completed = len(completed_scores)
 
     failures = Counter(str(s["failure_class"]) for s in scores if s.get("failure_class"))
+    # Protocol v0.2: model, infrastructure and harness failures are kept separate. Only
+    # model-class failures (schema violations, invalid JSON, truncation, refusals,
+    # mismatched response IDs) count toward the gated schema failure rate.
+    by_origin = Counter(origin_of_failure(f) for f in failures.elements())
 
     ev_eval = [s for s in completed_scores if s.get("evidence_valid") is not None]
     ev_valid = sum(1 for s in ev_eval if s["evidence_valid"])
@@ -183,7 +197,10 @@ def compute_arm_metrics(
         "n_cases": n_cases,
         "completed": completed,
         "schema_completion_rate": _rate(completed, n_cases),
-        "schema_failure_rate": _rate(n_cases - completed, n_cases),
+        "schema_failure_rate": _rate(by_origin["model"], n_cases),
+        "infra_failure_rate": _rate(by_origin["infra"], n_cases),
+        "harness_failure_rate": _rate(by_origin["harness"], n_cases),
+        "noncompletion_rate": _rate(n_cases - completed, n_cases),
         "failure_counts": dict(sorted(failures.items())),
         "evidence_valid_rate": _rate(ev_valid, len(ev_eval)),
         "field_accuracy": {

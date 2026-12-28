@@ -43,7 +43,7 @@ Open `.polaris/demo/payables-dev/report.md`.
   - field accuracy
   - evidence validity
   - unsafe rate with an exact upper bound
-  - schema failures
+  - schema failures (model-class only: mock 18/60), with infra timeouts (mock 5/60) shown separately
   - cost
   - latency
 - The decision is DO_NOT_ADOPT, and three checks fail. One of them is the unsafe bound:

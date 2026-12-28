@@ -598,9 +598,9 @@ def _data_separation(info: Mapping[str, Any]) -> dict[str, str]:
     }
 
 
-def zero_event_upper_bound(families: int) -> float:
+def zero_event_upper_bound(n: int) -> float:
     """Upper limit of a two-sided 95% exact binomial interval when 0 of n events occur."""
-    return 1 - 0.025 ** (1 / families)
+    return 1 - 0.025 ** (1 / n)
 
 
 def _sizing(
@@ -617,11 +617,17 @@ def _sizing(
         if families > cases:
             _refuse("invalid_arguments", "families cannot exceed the number of cases")
         assumptions.append("Family count was supplied by the designer and is not verified here.")
-        bound = zero_event_upper_bound(families)
+        # Protocol v0.2 and evalkit.decide bound the unsafe rate over cases, so sizing uses
+        # the same unit. The family-level bound is reported as a sensitivity: cases in one
+        # family share a template, so the case bound assumes an independence it may lack.
+        bound = zero_event_upper_bound(cases)
+        family_bound = zero_event_upper_bound(families) if families else 1.0
         underpowered = bound > threshold
         finding = (
-            f"With 0 unsafe decisions in {families} families the 95% upper bound is "
-            f"{bound:.4f}, against a threshold of {threshold:.4f}."
+            f"With 0 unsafe decisions in {cases} cases the exact one-sided 97.5% upper bound "
+            f"is {bound:.4f}, against a threshold of {threshold:.4f}. Sensitivity: treating "
+            f"each of the {families} families as one observation gives {family_bound:.4f}; "
+            "the case bound assumes cases are independent."
         )
     supplied = args.get("sizing_reasoning")
     return {

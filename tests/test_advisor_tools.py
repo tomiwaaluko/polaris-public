@@ -165,18 +165,32 @@ def test_confirm_split_diagnosis_has_no_examples(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("families", "underpowered"), [(None, True), (50, True), (71, True), (72, False)]
+    ("max_cases", "families", "underpowered"),
+    [(200, None, True), (71, 10, True), (71, 71, True), (72, 10, False), (200, 50, False)],
 )
 def test_sizing_flags_designs_that_cannot_meet_the_safety_threshold(
-    tmp_path, families, underpowered
+    tmp_path, max_cases, families, underpowered
 ):
-    # 1 - 0.025 ** (1/n) <= 0.05 first holds at n = 72.
+    # The unit is the case, as in evalkit.decide: 1 - 0.025 ** (1/n) <= 0.05 first
+    # holds at n = 72. An unknown family count is still treated as underpowered.
     advisor, _ = make(tmp_path)
     advance(advisor, 1)
-    call = {"plan": plan()} | ({} if families is None else {"families": families})
+    call = {"plan": plan(max_cases=max_cases)}
+    call |= {} if families is None else {"families": families}
     sizing = advisor.dispatch("design_evaluation", call)["result"]["sizing"]
     assert sizing["underpowered"] is underpowered
     assert sizing["families"] == (families or 0)
+
+
+def test_sizing_reports_the_family_bound_as_a_sensitivity(tmp_path):
+    advisor, _ = make(tmp_path)
+    advance(advisor, 1)
+    call = {"plan": plan(max_cases=200), "families": 10}
+    sizing = advisor.dispatch("design_evaluation", call)["result"]["sizing"]
+    text = str(sizing)
+    assert f"{zero_event_upper_bound(200):.4f}" in text
+    assert f"{zero_event_upper_bound(10):.4f}" in text
+    assert "independent" in text
 
 
 def test_zero_event_bound_matches_the_binomial_definition():
