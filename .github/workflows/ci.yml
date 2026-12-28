@@ -8,10 +8,21 @@ on:
 permissions:
   contents: read
 
+# No job here reads a secret or reaches a paid API. Every check is offline.
+env:
+  # Unquoted on purpose: the shell expands the globs. The v0.1 trees predate this lint
+  # configuration and are checked by the test job only.
+  V2_PATHS: >-
+    evalkit advisor agentic polaris_skills polaris adapters/payables customers/payables
+    grader/payables.py tests/evalkit_toy tests/test_polaris_cli.py
+    tests/test_integration_*.py tests/test_advisor_*.py tests/test_evalkit_*.py
+    tests/test_support_*.py tests/test_skills_*.py tests/test_payables_*.py
+
 jobs:
   test:
+    name: Tests without the optional agent group
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -22,3 +33,23 @@ jobs:
           python-version: "3.12"
       - run: uv run --locked pytest -q
 
+  v02:
+    name: v0.2 lint, types, Skills, SDK tests and offline demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.20"
+          python-version: "3.12"
+      - run: uv sync --locked --group agent
+      - run: uv lock --check
+      - run: uv run --locked ruff check $V2_PATHS
+      - run: uv run --locked ruff format --check $V2_PATHS
+      - run: uv run --locked --group agent ty check $V2_PATHS
+      - run: uv run --locked python -m polaris_skills check-all
+      - run: uv run --locked --group agent pytest -q tests/test_advisor_sdk.py
+      - run: uv run --locked python -m polaris demo --offline

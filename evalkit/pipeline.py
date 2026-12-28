@@ -920,3 +920,7 @@ class Pipeline:
             min_cases=self._min_cases,
             min_families=self._min_families,
         )
+
+
+# The Advisor CLI loads its EvalService as ``evalkit.pipeline:PipelineService``.
+PipelineService = Pipeline

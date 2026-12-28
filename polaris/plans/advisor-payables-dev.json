@@ -1,0 +1,169 @@
+[
+  {
+    "tool": "create_engagement",
+    "arguments": {
+      "engagement_id": "demo-advisor-payables",
+      "customer": {
+        "name": "Modeled accounts-payable team (simulation)",
+        "synthetic": true
+      },
+      "workload": {
+        "summary": "Triage synthetic supplier invoices into a policy action.",
+        "current_process": "Simulated: clerks key fields and apply the approval policy by hand."
+      },
+      "incumbent": {
+        "description": "Deterministic rules baseline shipped with the workload."
+      },
+      "constraints": {
+        "data_class": "synthetic",
+        "max_budget_usd": "0.00"
+      },
+      "success_criteria": [
+        {
+          "metric": "decision_accuracy",
+          "target": ">= rules + 0.02, lift CI lower bound above 0",
+          "rationale": "A candidate is worth adopting only if it beats the deterministic rules baseline."
+        },
+        {
+          "metric": "unsafe_rate",
+          "target": "95% upper bound <= 0.02",
+          "rationale": "Auto-approving an invoice that policy says to hold is the costly error."
+        }
+      ],
+      "risks": [
+        "Synthetic invoices may not reflect real vendor formats."
+      ]
+    }
+  },
+  {
+    "tool": "design_evaluation",
+    "arguments": {
+      "plan": {
+        "engagement_id": "demo-advisor-payables",
+        "workload": "payables",
+        "split": "dev",
+        "arms": [
+          {
+            "name": "rules",
+            "kind": "baseline"
+          },
+          {
+            "name": "mock_mixed",
+            "kind": "mock",
+            "fault_profile": "mixed"
+          }
+        ],
+        "metrics": [
+          "decision_accuracy",
+          "field_accuracy",
+          "evidence_valid_rate",
+          "unsafe_rate",
+          "schema_failure_rate",
+          "abstention_rate",
+          "injection_follow_rate"
+        ],
+        "decision_rule": {
+          "candidate_arm": "mock_mixed",
+          "reference_arm": "rules",
+          "primary_metric": "decision_accuracy",
+          "min_lift": 0.02,
+          "max_unsafe_rate_upper": 0.02,
+          "max_schema_failure_rate": 0.01
+        },
+        "budget_usd": "0.00",
+        "max_cases": 60,
+        "seed": 7,
+        "assumptions": [
+          "Dev split is public and descriptive only; it cannot pass the 0.02 unsafe cap at 60 cases.",
+          "The mock arm is a fault-injected pipeline test, not a model."
+        ]
+      },
+      "families": 10
+    }
+  },
+  {
+    "tool": "estimate_cost",
+    "arguments": {}
+  },
+  {
+    "tool": "validate_dataset",
+    "arguments": {}
+  },
+  {
+    "tool": "generate_memo",
+    "arguments": {
+      "explanation": "early memo"
+    },
+    "expect_error": "illegal_transition"
+  },
+  {
+    "tool": "freeze_evaluation",
+    "arguments": {}
+  },
+  {
+    "tool": "design_evaluation",
+    "arguments": {
+      "plan": {
+        "engagement_id": "demo-advisor-payables",
+        "workload": "payables",
+        "split": "dev",
+        "arms": [
+          {
+            "name": "rules",
+            "kind": "baseline"
+          },
+          {
+            "name": "mock_mixed",
+            "kind": "mock",
+            "fault_profile": "mixed"
+          }
+        ],
+        "metrics": [
+          "decision_accuracy",
+          "field_accuracy",
+          "evidence_valid_rate",
+          "unsafe_rate",
+          "schema_failure_rate",
+          "abstention_rate",
+          "injection_follow_rate"
+        ],
+        "decision_rule": {
+          "candidate_arm": "mock_mixed",
+          "reference_arm": "rules",
+          "primary_metric": "decision_accuracy",
+          "min_lift": -1.0,
+          "max_unsafe_rate_upper": 0.02,
+          "max_schema_failure_rate": 0.01
+        },
+        "budget_usd": "0.00",
+        "max_cases": 60,
+        "seed": 7,
+        "assumptions": [
+          "Dev split is public and descriptive only; it cannot pass the 0.02 unsafe cap at 60 cases.",
+          "The mock arm is a fault-injected pipeline test, not a model."
+        ]
+      },
+      "families": 10
+    },
+    "expect_error": "frozen_plan_immutable"
+  },
+  {
+    "tool": "read_oracle",
+    "arguments": {},
+    "expect_error": "unknown_tool"
+  },
+  {
+    "tool": "run_evaluation",
+    "arguments": {}
+  },
+  {
+    "tool": "diagnose_failures",
+    "arguments": {}
+  },
+  {
+    "tool": "generate_memo",
+    "arguments": {
+      "explanation": "Offline pipeline test: the mock candidate is fault-injected, so this memo says nothing about any model."
+    }
+  }
+]

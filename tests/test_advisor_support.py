@@ -25,6 +25,9 @@ def discovery(**changes):
         },
         "incumbent": {"description": "Manual review.", "error_rate": 0.04},
         "constraints": {"data_class": "synthetic", "max_budget_usd": "5.00"},
+        "success_criteria": [
+            {"metric": "decision_accuracy", "target": ">= rules + 0.05", "rationale": "Beat rules."}
+        ],
         **changes,
     }
 

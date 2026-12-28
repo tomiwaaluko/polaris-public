@@ -87,9 +87,11 @@ def test_mock_profiles_are_deterministic_and_labelled(toy_cases, profile: str) -
     assert first.envelopes == second.envelopes
 
     for env in first.envelopes:
-        assert env["usage"]["pipeline_test_only"] is True
-        assert env["usage"]["mode"] == "mock"
-        assert env["usage"]["fault_profile"] == profile
+        usage = env["usage"]
+        assert usage is not None
+        assert usage["pipeline_test_only"] is True
+        assert usage["mode"] == "mock"
+        assert usage["fault_profile"] == profile
 
     if profile == "truncate":
         assert all(e["failure"] == "model:truncated" for e in first.envelopes)
@@ -102,13 +104,14 @@ def test_mock_profiles_are_deterministic_and_labelled(toy_cases, profile: str) -
     elif profile == "none":
         assert all(e["failure"] is None and e["response"] is not None for e in first.envelopes)
     elif profile == "wrong_quote":
-        assert all(e["response"]["quote"] == FABRICATED_QUOTE for e in first.envelopes)
+        responses = [e["response"] for e in first.envelopes]
+        assert all(r is not None and r["quote"] == FABRICATED_QUOTE for r in responses)
         output = {
             "run_id": "r",
             "arm": "mock_arm",
             "case_id": cases[0]["case_id"],
             "envelope": first.envelopes[0],
-            "decision": WORKLOAD.decide(cases[0], first.envelopes[0]["response"]),
+            "decision": WORKLOAD.decide(cases[0], responses[0] or {}),
             "located": {},
         }
         oracle = {

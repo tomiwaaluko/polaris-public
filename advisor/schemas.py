@@ -68,12 +68,17 @@ _CREATE = _object(
             },
             ["data_class", "max_budget_usd"],
         ),
-        "success_criteria": _list(_object({"metric": _SHORT, "target": _SHORT, "rationale": TEXT})),
+        # At least one, as the customer-discovery Skill schema requires: a brief with no
+        # success criterion cannot be turned into a decision rule.
+        "success_criteria": {
+            **_list(_object({"metric": _SHORT, "target": _SHORT, "rationale": TEXT})),
+            "minItems": 1,
+        },
         "unknowns": _list(_object({"question": TEXT, "assumption": TEXT, "impact": TEXT})),
         "risks": _list(TEXT),
         "simulated": {"const": True},
     },
-    ["engagement_id", "customer", "workload", "incumbent", "constraints"],
+    ["engagement_id", "customer", "workload", "incumbent", "constraints", "success_criteria"],
 )
 
 _DESIGN = _object(

@@ -13,8 +13,15 @@ def test_clopper_pearson_reference_values() -> None:
     assert clopper_pearson_upper(0, 30) == pytest.approx(0.115703, abs=1e-4)
     assert clopper_pearson_upper(1, 100) == pytest.approx(0.05445, abs=1e-3)
     # Monotonicity in events and trials.
-    assert clopper_pearson_upper(0, 50) < clopper_pearson_upper(0, 30)
-    assert clopper_pearson_upper(1, 30) > clopper_pearson_upper(0, 30)
+    zero_50, zero_30, one_30 = (
+        clopper_pearson_upper(0, 50),
+        clopper_pearson_upper(0, 30),
+        clopper_pearson_upper(1, 30),
+    )
+    assert zero_50 is not None
+    assert zero_30 is not None
+    assert one_30 is not None
+    assert zero_50 < zero_30 < one_30
 
 
 def _score(

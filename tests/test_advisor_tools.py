@@ -349,8 +349,9 @@ def test_deeply_nested_input_is_refused(tmp_path):
         (plan(split=["dev"]), "plan_type"),
         (plan(arms=[{"name": "rules", "kind": []}]), "plan_type"),
         (with_rule(candidate_arm=["rules"]), "plan_type"),
-        (with_rule(min_lift=10**400), "plan_type"),
-        # Its id pattern ends in "$", which accepts a trailing newline.
+        # evalkit.plan now rejects this itself (integration fix before the v0.2 freeze).
+        (with_rule(min_lift=10**400), "plan_rule"),
+        # A trailing newline in an id (evalkit.plan now uses fullmatch for ids).
         (plan(arms=[*BASELINE_ARMS, {"name": "extra\n", "kind": "baseline"}]), "plan_arms"),
     ],
 )
