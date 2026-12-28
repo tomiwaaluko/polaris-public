@@ -1,0 +1,57 @@
+# Claims register (v0.2)
+
+Every public statement about Polaris v0.2 must map to one row here. A claim may be made
+only at its status, and with its stated limits.
+
+| Status | Meaning |
+|---|---|
+| `verified-offline` | Reproduced by an offline command in this repo, with no network or credentials |
+| `verified-live-synthetic` | Reproduced by a live paid run on synthetic data, with spend logged |
+| `reported-historical` | v0.1 result, reported as recorded at the time and not rerun here |
+| `not-verified` | Built and tested only with mocks; behavior against the real service unknown |
+| `not-implemented` | Not built |
+
+Commands run from the repo root after `uv sync --locked --group agent`.
+
+## Historical (v0.1, unchanged)
+
+| ID | Claim | Status | Evidence |
+|---|---|---|---|
+| H1 | F4: on 120 synthetic held-out prior-authorization cases, the Sonnet lift was 48.61 per 100 cases (95% cluster CI 29.17–68.06). This is below the frozen minimum of 121.53, so the decision was do not adopt. | reported-historical | `reports/f4/memo.md`, `reports/f4/summary.json` |
+| H2 | G4 was waived: the labels are not human-validated (the human audit failed, κ 0.3375). | reported-historical | README warning, `reports/f4/memo.md` |
+| H3 | The v0.1 grader passes 60/60 planted decoys offline. | verified-offline | `uv run --locked python -m grader.cli verify-decoys` |
+| H4 | F5: a second synthetic workload (invoices) ran through the transport layer with 0 kit-code lines changed; 6 of 6 exact matches on the local arm (qwen3:8b), 0 USD. Shows reuse, not generality. | reported-historical | `customers/invoice/result.json`, `customers/invoice/reuse_check.py` |
+
+## v0.2 toolkit
+
+| ID | Claim | Status | Evidence | Limits |
+|---|---|---|---|---|
+| V1 | The full test suite passes (1858 tests at `a44aa8f`). | verified-offline | `uv run --locked --group agent pytest -q` | The count changes with each commit; the latest is in `execution-report.md`. |
+| V2 | One command runs six offline checks end to end and exits 0. | verified-offline | `uv run --locked python -m polaris demo --offline` | Synthetic data, offline arms only |
+| V3 | The demo passes on a fresh clone without changing tracked files. | verified-offline | clean clone at `a44aa8f`: all six PASS in 38 s; `git status` clean | Checked once, on Windows, Python 3.12 |
+| V4 | Hidden labels are read only by a separate grader process (`python -I`). No oracle-only key appears in candidate outputs. | verified-offline | demo `pipeline` step; `tests/test_evalkit_pipeline.py`; `tests/test_boundaries.py` | Process and code-path isolation on one OS user, not a sandbox |
+| V5 | Models extract fields with verbatim quotes, and a deterministic policy decides. Quotes are located to character offsets. | verified-offline | `tests/test_locate.py`, `tests/test_payables_scoring.py` | Checked with the rules baseline and mocks, not a live model |
+| V6 | The decision rule reports metrics separately: decision accuracy, unsafe rate with a one-sided 97.5% exact CP upper bound, schema failure, abstention, and lift with a paired family-cluster bootstrap CI. | verified-offline | `tests/test_evalkit_metrics.py`, `tests/test_evalkit_decide.py` | At 0 unsafe events, a 0.02 cap needs at least 183 cases. The 60-case dev split cannot show it (bound 0.0596). |
+| V7 | Dev pipeline test: the rules baseline scores 54/60 decision accuracy with 0/60 unsafe. The fault-injected mock scores 35/60. Decision: DO_NOT_ADOPT, labeled "pipeline test only". | verified-offline | `python -m polaris demo --offline`, `demo-summary.json` | The mock is not a model. This shows the pipeline works and says nothing about Claude. |
+| V8 | The Advisor runs an engagement through a deterministic state machine with eight typed tools. It refuses wrong-state calls, edits to a frozen plan, and unknown tools. | verified-offline | demo `advisor` step; `tests/test_advisor_tools.py`; `tests/test_integration_advisor_pipeline.py` | Offline scripted driver |
+| V9 | Resuming a finished Advisor session repeats 0 calls and starts no new run, so nothing is billed twice. | verified-offline | demo `advisor` step; `tests/test_advisor_tools.py` | Not tested with live billing |
+| V10 | Spend is authorized only by deterministic policy. The default cap is 0, live arms need synthetic data, an allowlisted model, credentials and an estimate within the cap, and `polaris run` is offline-only. | verified-offline | `tests/test_advisor_policy.py`, `tests/test_polaris_cli.py` | |
+| V11 | The Advisor has a Claude Agent SDK adapter (0.2.193) locked to its own MCP tools: `tools=[]`, strict MCP config, `dontAsk`, a PreToolUse hook that fails closed, no setting sources, turn and budget caps. | verified-offline (wiring) / not-verified (live) | `uv run --locked --group agent pytest -q tests/test_advisor_sdk.py` | No live session has been run. |
+| V12 | Three Skills (customer-discovery, eval-design, failure-analysis), each with a schema, examples and a validator. The Advisor's real artifacts pass them. | verified-offline | `uv run --locked python -m polaris_skills check-all`; `tests/test_integration_advisor_pipeline.py` | Skills are not tested inside a live Claude session |
+| V13 | Mock-tool support-agent eval with a state oracle. Reference policy: 40/40 success, 0/40 unsafe. Naive: 9/40 success, 31/40 unsafe. Faulty: 0/40 success, 35/40 unsafe. | verified-offline | demo `support-agent` step; `tests/test_support_*.py` | Scripted policies, not a model. Shows the oracle discriminates. |
+| V14 | CI runs tests, lint, type checks, the Skills check, SDK tests and the demo. | not-verified | `.github/workflows/ci.yml` | Not run on GitHub; nothing is pushed |
+| V15 | Confirmatory offline run on a sealed 240-case pool under the frozen v0.2 protocol. | pending | `execution-report.md` | Baseline and mock arms only |
+| V16 | Live Claude arm (Haiku) on payables. | not-verified | n/a | No credentials and no authorized budget. Would be BLOCKED by policy. |
+| V17 | MCP server or web report UI (P2). | not-implemented | n/a | |
+
+## Words not to use
+
+- production-ready
+- enterprise-proven
+- HIPAA-compliant
+- human-validated
+- clinically validated
+- customer-validated
+- "Anthropic" in any way that suggests affiliation
+
+Personas and the case study in `docs/v2/` are simulations, and each says so.

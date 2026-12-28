@@ -35,6 +35,35 @@ The deterministic regex arm made far fewer weighted errors than every model arm:
 
 The `$50` ceiling is the customer's per-1,000-case price rule, separate from the project's $10 cumulative API-spend cap. Read the full numbers in the [WardGate decision memo](reports/f4/memo.md) and the machine-readable [summary](reports/f4/summary.json).
 
+## v0.2: the method as an offline toolkit
+
+v0.2 does not change the result above. It turns the method into a toolkit that runs
+offline in one command:
+
+- a non-clinical synthetic workload (invoice payables) with executable oracles
+- a shared pipeline with a grader that runs as a separate process
+- separated metrics and a frozen decision rule
+- an Advisor agent with eight typed tools and a deterministic state machine; it cannot
+  edit frozen criteria or read labels
+- three Claude Skills
+- a mock-tool support-agent eval
+
+```bash
+uv sync --locked --group agent
+uv run --locked python -m polaris demo --offline
+```
+
+What this does and does not show:
+
+- **No live model was evaluated in v0.2.** The demo's candidate arm is a fault-injected
+  mock, and its verdict is labeled "pipeline test only".
+- The Claude Agent SDK adapter is tested only with a mocked transport.
+- Every v0.2 claim and its status is listed in the [claims register](docs/v2/claims.md).
+- Also see: [architecture and threat model](docs/v2/architecture.md),
+  [demo script](docs/v2/demo-script.md), [protocol](docs/v2/protocol-v0.2.md) and
+  [who built what](docs/v2/agent-contributions.md). AI agents wrote the v0.2 code under
+  an orchestrator agent.
+
 ## Why it matters
 
 Most model comparisons ask which system wins a benchmark. Polaris asks a more useful engineering question: **what evidence would justify changing an incumbent system?**
