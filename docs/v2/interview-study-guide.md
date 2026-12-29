@@ -179,7 +179,7 @@ v0.2 code.
   - Ten families make the lift CIs imprecise.
   - The oracle and the generator share assumptions.
   - Isolation is by process, not sandbox.
-  - CI has not run on GitHub.
+  - CI covers offline behavior only.
   - The reviews are by models, not humans.
 - *"How did you use agents to build it?"*
   - An orchestrator agent split the work into contract-first workstreams (A, B, C, D, P1-B)

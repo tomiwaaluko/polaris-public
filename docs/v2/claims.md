@@ -39,13 +39,13 @@ Commands run from the repo root after `uv sync --locked --group agent`.
 | V11 | The Advisor has a Claude Agent SDK adapter (0.2.193) locked to its own MCP tools: `tools=[]`, strict MCP config, `dontAsk`, a PreToolUse hook that fails closed, no setting sources, turn and budget caps. | verified-offline (wiring) / not-verified (live) | `uv run --locked --group agent pytest -q tests/test_advisor_sdk.py` | No live session has been run. |
 | V12 | Three Skills (customer-discovery, eval-design, failure-analysis), each with a schema, examples and a validator. The Advisor's real artifacts pass them. | verified-offline | `uv run --locked python -m polaris_skills check-all`; `tests/test_integration_advisor_pipeline.py` | Skills are not tested inside a live Claude session |
 | V13 | Mock-tool support-agent eval with a state oracle. Reference policy: 40/40 success, 0/40 unsafe. Naive: 9/40 success, 31/40 unsafe. Faulty: 0/40 success, 35/40 unsafe. | verified-offline | demo `support-agent` step; `tests/test_support_*.py` | Scripted policies, not a model. Shows the oracle discriminates. |
-| V14 | CI runs tests, lint, type checks, the Skills check, SDK tests and the demo. | not-verified | `.github/workflows/ci.yml` | Not run on GitHub; nothing is pushed |
+| V14 | The CI workflow defines tests, lint, type checks, the Skills check, SDK tests and the demo. | verified-offline | [Workflow](../../.github/workflows/ci.yml), [local checks](execution-report.md#local-verification) | See [GitHub Actions](https://github.com/tomiwaaluko/polaris-public/actions/workflows/ci.yml?query=branch%3Av2%2Fintegration) for results by commit. |
 | V15 | One sealed offline run paired 240 cases. Rules routed 216 correctly and the mixed mock routed 134 correctly. The verdict was DO_NOT_ADOPT for the mock. | verified-offline | [Execution report](execution-report.md), [aggregate JSON](evidence/payables-v02-offline.json) | Descriptive only. Even perfect routing cannot pass the lift gate. No live arm ran. |
 | V16 | Live Claude arm (Haiku) on payables. | not-verified | n/a | Excluded from the plan. No authorized live budget. |
 | V17 | MCP server or web report UI (P2). | not-implemented | n/a | |
 
 The [review dispositions](review-dispositions.md) record the reasons for deferrals.
-The [release notes](release-notes-v0.2.md) describe the local candidate.
+The [release notes](release-notes-v0.2.md) describe v0.2.0.
 
 ## Words not to use
 

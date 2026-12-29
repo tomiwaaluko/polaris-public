@@ -3,7 +3,7 @@ name: Offline evaluation checks
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, v2/integration]
 
 permissions:
   contents: read

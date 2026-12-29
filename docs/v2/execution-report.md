@@ -104,4 +104,4 @@ successes of 40/40 for reference, 9/40 for naive and 0/40 for faulty.
 
 The [review dispositions](review-dispositions.md) map findings to tests and
 remaining limitations. See [claims](claims.md) for the scope of each result.
-GitHub CI, live inference, live billing and human acceptance remain unverified.
+These local checks exclude GitHub CI. Live inference, live billing and human acceptance remain unverified.

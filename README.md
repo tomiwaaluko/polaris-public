@@ -7,8 +7,8 @@
 
   Polaris turns a modeled customer's workflow into a frozen evaluation: synthetic cases in, sealed grading, cost and latency measurements, and a decision memo out.
 
-  [![CI](https://github.com/tomiwaaluko/polaris-public/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tomiwaaluko/polaris-public/actions/workflows/ci.yml)
-  [![Release](https://img.shields.io/github/v/release/tomiwaaluko/polaris-public?style=flat-square)](https://github.com/tomiwaaluko/polaris-public/releases/tag/v0.1.0)
+  [![CI](https://github.com/tomiwaaluko/polaris-public/actions/workflows/ci.yml/badge.svg?branch=v2%2Fintegration)](https://github.com/tomiwaaluko/polaris-public/actions/workflows/ci.yml)
+  [![Release](https://img.shields.io/github/v/release/tomiwaaluko/polaris-public?style=flat-square)](https://github.com/tomiwaaluko/polaris-public/releases/latest)
   [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB?style=flat-square)](pyproject.toml)
   [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
@@ -57,7 +57,7 @@ The [sealed offline run](docs/v2/execution-report.md) paired 240 synthetic
 invoices. Rules routed 216 correctly. A fault-injected mock routed 134 correctly.
 Even perfect routing cannot clear this design's lift gate. The result describes
 the incumbent and tests the pipeline. See the
-[local release notes](docs/v2/release-notes-v0.2.md) for scope and compatibility.
+[release notes](docs/v2/release-notes-v0.2.md) for scope and compatibility.
 
 - **No live model was evaluated in v0.2.** The demo's candidate arm is a fault-injected
   mock, and its verdict is labeled "pipeline test only".

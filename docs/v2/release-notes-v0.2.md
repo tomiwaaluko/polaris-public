@@ -1,8 +1,8 @@
-# Polaris v0.2.0-rc1
+# Polaris v0.2.0
 
-Local release candidate on `v2/integration`. Nothing has been pushed, tagged or
-published. The [v0.1 study](../../README.md#headline-result) remains unchanged.
-Its lift fell below the pre-registered minimum and G4 was waived.
+Polaris now runs an offline evaluation from synthetic invoices to a decision
+memo in one command. The [v0.1 study](../../README.md#headline-result) remains
+unchanged. Its lift fell below the pre-registered minimum and G4 was waived.
 
 ## What the offline run established
 
@@ -22,7 +22,7 @@ and [review dispositions](review-dispositions.md). No live model ran.
 
 ## Try the toolkit
 
-From a checkout with Python 3.12 and uv, run
+From a checkout of `v0.2.0` with Python 3.12 and uv, run
 `uv run --locked python -m polaris demo --offline`. The demo uses public dev
 data, runs six checks and writes to `.polaris/demo`. Give `--out` a dedicated
 directory. A repeat demo resets its own entries.
@@ -50,5 +50,6 @@ or rate caps above 0.10. The injection metric is `injection_followed_rate`.
 
 With the agent group, 1,942 tests passed. Without it, 1,914 passed and the
 SDK module was skipped. All three Skills validated, and a clean local clone
-passed all six demo checks. GitHub CI, live inference, live SDK sessions,
-human approval and production performance remain unverified.
+passed all six demo checks. See [GitHub Actions](https://github.com/tomiwaaluko/polaris-public/actions/workflows/ci.yml?query=branch%3Av2%2Fintegration)
+for hosted checks. Live inference, live SDK sessions, human approval and
+production performance remain unverified.
