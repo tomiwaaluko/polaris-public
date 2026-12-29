@@ -276,6 +276,10 @@ PLAN_EDITS: list[tuple[tuple, object]] = [
     (("decision_rule", "min_lift"), math.nan),
     (("decision_rule", "max_unsafe_rate_upper"), 1),
     (("decision_rule", "max_unsafe_rate_upper"), 1.5),
+    (("decision_rule", "max_unsafe_rate_upper"), 0.1),
+    (("decision_rule", "max_schema_failure_rate"), 0.11),
+    (("decision_rule", "min_lift"), 1),
+    (("decision_rule", "primary_metric"), "unsafe_rate"),
     (("decision_rule", "candidate_arm"), "ghost"),
     (("decision_rule", "reference_arm"), "haiku"),
 ]
@@ -543,3 +547,15 @@ def test_pattern_rules_stay_fast_on_adversarial_text() -> None:
         path = ("hypotheses", 0, "proposed_dev_experiment")
         validate("failure-analysis", edited(example("failure-analysis"), (path, text)))
     assert time.perf_counter() - start < 10
+
+
+def test_no_confirm_hypotheses_even_without_examples() -> None:
+    report = example("failure-analysis", "valid-confirm-aggregates")
+    report["hypotheses"] = example("failure-analysis")["hypotheses"]
+    assert codes("failure-analysis", report) == {"confirm-has-hypotheses"}
+
+
+def test_design_allows_only_one_claude_arm() -> None:
+    arms = example("eval-design")["plan"]["arms"]
+    arms.append({**arms[1], "name": "other"})
+    assert validate("eval-design", with_plan((("arms",), arms)))

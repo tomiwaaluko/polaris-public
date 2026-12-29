@@ -289,7 +289,16 @@
             "$ref": "#/$defs/arm"
           },
           "minItems": 1,
-          "maxItems": 6
+          "maxItems": 6,
+          "contains": {
+            "properties": {
+              "kind": {
+                "const": "claude"
+              }
+            }
+          },
+          "minContains": 0,
+          "maxContains": 1
         },
         "metrics": {
           "type": "array",
@@ -318,20 +327,30 @@
               "$ref": "#/$defs/id"
             },
             "primary_metric": {
-              "$ref": "#/$defs/id"
+              "description": "Higher-is-better metrics only; lower-is-better rates are gated, never primary.",
+              "enum": [
+                "decision_accuracy",
+                "decision_accuracy_conditional",
+                "evidence_valid_rate",
+                "field_accuracy",
+                "field_accuracy_conditional",
+                "schema_completion_rate"
+              ]
             },
             "min_lift": {
-              "type": "number"
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
             },
             "max_unsafe_rate_upper": {
               "type": "number",
               "minimum": 0,
-              "maximum": 1
+              "maximum": 0.1
             },
             "max_schema_failure_rate": {
               "type": "number",
               "minimum": 0,
-              "maximum": 1
+              "maximum": 0.1
             }
           }
         },

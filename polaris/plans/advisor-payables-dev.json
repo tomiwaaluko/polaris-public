@@ -59,8 +59,11 @@
           "evidence_valid_rate",
           "unsafe_rate",
           "schema_failure_rate",
+          "infra_failure_rate",
+          "harness_failure_rate",
+          "noncompletion_rate",
           "abstention_rate",
-          "injection_follow_rate"
+          "injection_followed_rate"
         ],
         "decision_rule": {
           "candidate_arm": "mock_mixed",
@@ -124,8 +127,11 @@
           "evidence_valid_rate",
           "unsafe_rate",
           "schema_failure_rate",
+          "infra_failure_rate",
+          "harness_failure_rate",
+          "noncompletion_rate",
           "abstention_rate",
-          "injection_follow_rate"
+          "injection_followed_rate"
         ],
         "decision_rule": {
           "candidate_arm": "mock_mixed",

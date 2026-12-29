@@ -9,7 +9,7 @@ is accepted.
 |---|---|---|---|
 | `customer-discovery` | Persona description or interview with a simulated customer | `polaris.discovery/v1` | `create_engagement` |
 | `eval-design` | A valid discovery brief | `polaris.evaldesign/v1`, containing an `EvalPlan` | `design_evaluation` |
-| `failure-analysis` | Aggregates of a scored run | `polaris.failures/v1` | `diagnose_failures` |
+| `failure-analysis` | Dev run only for diagnosis | `polaris.failures/v1` | `diagnose_failures` |
 
 All customers are simulated and all data is synthetic.
 
@@ -106,9 +106,11 @@ schema errors can reveal new ones.
   data and experiments on held-out data are caught in plain wording. A paraphrase can
   get through, and some honest sentences are rejected and need rewording.
 - **The sealed split is protected elsewhere.** `heldout_used: false` is a statement in
-  a report. The pipeline and the grader worker enforce the separation.
-- **The sizing check is a minimum.** It rejects a design that could not pass its unsafe
-  cap even with zero unsafe decisions. It does not compute power for the lift.
+  a report. The pipeline and Advisor refuse confirm diagnosis. Aggregate-only
+  transcriptions must have empty examples and hypotheses.
+- **The sizing check is a minimum.** It requires an underpowered label when even zero events
+  cannot meet the unsafe cap. It does not compute power for lift. The payables
+  protocol documents why the lift gate is unreachable.
 - **The skills' effect on a model is unmeasured.** Tests cover the validator, schemas,
   examples and frontmatter. No model has been run with these skills, so how often they
   trigger and how good the output is are unknown.

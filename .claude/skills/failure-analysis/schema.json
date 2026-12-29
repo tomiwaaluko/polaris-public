@@ -135,6 +135,12 @@
         "x-polaris-rules": {
           "maxItems": "confirm-has-examples"
         }
+      },
+      "hypotheses": {
+        "maxItems": 0,
+        "x-polaris-rules": {
+          "maxItems": "confirm-has-hypotheses"
+        }
       }
     }
   },

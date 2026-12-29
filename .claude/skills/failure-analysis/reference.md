@@ -18,7 +18,7 @@ The other per-arm fields:
 
 | Field | What to put there |
 |---|---|
-| `cases` | All cases attempted by the arm. The denominator for the counts. |
+| `cases` | All cases assigned to the arm. The denominator for the counts. |
 | `stop_reasons` | Count per stop reason, such as `end_turn` or `max_tokens`. Empty for model-free arms. |
 | `schema_errors` | Responses that did not parse or did not match the schema. |
 | `evidence_failures` | Count per evidence problem, such as a quotation that is not in the source. A case can have several. |
@@ -33,6 +33,7 @@ hypothesis, or in an example's `failure` on dev.
 | Code | Meaning |
 |---|---|
 | `confirm-has-examples` | Examples are present although the split is `confirm`. |
+| `confirm-has-hypotheses` | Confirm reports cannot suggest experiments. |
 | `heldout-used` | `heldout_used` is not `false`. |
 | `evidence-missing`, `experiment-missing` | A hypothesis lacks evidence or a concrete experiment. |
 | `experiment-not-dev-only` | A proposed experiment uses held-out, sealed or confirm data. |

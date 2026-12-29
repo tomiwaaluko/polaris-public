@@ -1,6 +1,6 @@
 """``python -m polaris``: one entry point over the pipeline, the Advisor, Skills and agent evals.
 
-Every command here is offline. ``run`` refuses a plan with a live arm: live runs go through
+The demo and run commands are offline. ``run`` refuses a plan with a live arm: live runs go through
 the Advisor, whose policy gate decides whether spend is authorized.
 """
 
@@ -12,7 +12,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from polaris.demo import STEPS, load_plan, offline_authorization, run_demo
+from polaris.demo import STEPS, DemoOutError, load_plan, offline_authorization, run_demo
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -30,7 +30,11 @@ def _demo(args: argparse.Namespace) -> int:
         sys.stderr.write("only the offline demo exists; pass --offline\n")
         return EXIT_USAGE
     out = args.out or DEFAULT_OUT / "demo"
-    steps = run_demo(out, skip=tuple(args.skip or ()))
+    try:
+        steps = run_demo(out, skip=tuple(args.skip or ()))
+    except DemoOutError as exc:
+        sys.stderr.write(f"{exc}\n")
+        return EXIT_USAGE
     width = max(len(s.name) for s in steps)
     for step in steps:
         mark = "PASS" if step.passed else "FAIL"

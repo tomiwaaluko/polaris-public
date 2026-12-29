@@ -14,15 +14,16 @@ change the frozen plan.
 Check the split first.
 
 - **dev:** examples are allowed, short and with the case id.
-- **confirm:** aggregates only. `examples` is `[]`. Do not open case files, outputs or
-  labels, even to check one number.
+- **confirm:** stop before diagnosis. Use only already released summary aggregates.
+  If transcribing a complete aggregate report, leave both `examples` and
+  `hypotheses` empty. Never open case files, outputs, scores or labels.
+  The pipeline and Advisor refuse confirm diagnosis. Skip the dev steps below.
 
 `heldout_used` is always `false`. If held-out cases were in fact opened or used to
 choose anything, do not write a report that says otherwise. Stop, and tell the operator
 that the confirm split is spent.
 
-Every proposed experiment runs on dev. A confirm result may tell you what to look for,
-but the fix must come from dev cases, including new ones you write.
+Derive hypotheses and experiments exclusively from dev evidence.
 
 ## Steps
 
@@ -63,6 +64,6 @@ Fix every reported line and rerun until it prints `OK`.
 
 ## Hand over
 
-Report the file path, the validator result, the largest failure class per arm and the
-first dev experiment you would run. Call findings hypotheses until that experiment has
+Report the file path, the validator result, the largest failure class per arm and, for dev only,
+the first experiment you would run. Call findings hypotheses until that experiment has
 been run.

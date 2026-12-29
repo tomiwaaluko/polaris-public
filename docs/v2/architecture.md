@@ -30,7 +30,7 @@ that one study into a reusable toolkit with these parts:
  scripted + SDK        |
  drivers               | subprocess: python -I evalkit/grade_worker.py
                        v
-               grader/payables.py  <-- the only reader of oracle.jsonl
+               grader/payables.py  <-- worker parses oracle labels
                        ^
    customers/payables/ (generator, oracle, seal CLI)   adapters/payables/ (spec,
                                                         baseline, decision policy)
@@ -55,7 +55,9 @@ that one study into a reusable toolkit with these parts:
    untrusted input. It rejects unknown keys and non-finite numbers and returns stable error
    codes. `config_hash()` is sha256 over canonical JSON.
 2. **Validate.** The pipeline checks the split manifest, hashes and schema, and that
-   `oracle.jsonl` exists. It never opens the oracle.
+   `oracle.jsonl` exists. Validation hashes oracle bytes without parsing them. The
+   run stores the manifest digest alongside its plan. On resume, data, run ID,
+   plan hash and assignments must match. Use a new directory for older runs.
 3. **Arms.** Each arm produces one output record per case:
    - `baseline`: a model-free rules extractor
    - `mock`: fault-injected mocked transport, which tests the pipeline only
@@ -65,18 +67,18 @@ that one study into a reusable toolkit with these parts:
    extracted fields, and that is measured.
 4. **Grade.** The pipeline starts `python -I evalkit/grade_worker.py` as a separate process
    (ADR 0003). The worker reads the outputs and the oracle and writes `scores.jsonl`. It
-   returns a receipt with its pid. The candidate process never opens `oracle.jsonl`. The
+   returns a receipt with its pid. Only the worker parses oracle labels. The
    demo checks that the worker pid differs from its own and that no oracle-only key
    (`oracle_decision`, `injected_value`, `target_field`) appears in `outputs.jsonl`.
 5. **Metrics.** Metrics are kept separate (decision accuracy, unsafe rate, schema failure,
    abstention, quote grounding) and never blended into one score. Failures are classed by
    origin: only model-class failures feed the schema gate, while infra and harness failures
-   are reported beside it. The unsafe bound is the
+   contribute to a separate noncompletion check on both arms. The unsafe bound is the
    one-sided 97.5% exact Clopper-Pearson upper bound. The lift CI comes from a paired
    bootstrap over family clusters (10,000 replicates).
 6. **Decide.** `evalkit/decide.py` applies the frozen rule and returns ADOPT, DO_NOT_ADOPT,
-   INCONCLUSIVE or BLOCKED, with reasons. A run that uses only `mock` or baseline arms is
-   labeled "pipeline test only".
+   INCONCLUSIVE or BLOCKED, with reasons. A mock candidate is labeled "pipeline test only"
+   and can never receive ADOPT. See the [design ceiling](protocol-v0.2.md#sizing-and-limitations).
 
 ## Advisor
 
@@ -94,8 +96,9 @@ It can also end in FAILED, BLOCKED or CANCELLED. Eight typed tools move it betwe
   exposes oracle content. `diagnose_failures` works only on the dev split.
 - Checkpoint and resume (`advisor/store.py`): the store writes atomically under a file lock,
   logs an event per call, and redacts any string that is not a plain id. Rerunning a
-  finished script resumes with zero repeated calls. A run that has already started is not
-  started again, so nothing is billed twice.
+  finished offline script repeats zero calls. A stub client exercises recovery of
+  settled and held reservations. Live billing and concurrent writers are unverified.
+  Use a separate ledger per run because synchronous tags lack a run identifier.
 
 Drivers:
 - **Scripted** (`advisor/scripted.py`): offline. It replays a JSON list of calls, each
@@ -146,8 +149,8 @@ Adversaries:
 
 | # | Threat | Mitigation in code | Test / evidence | Residual risk |
 |---|---|---|---|---|
-| T1 | The candidate or Advisor reads hidden labels | Oracle opened only by the `python -I` grade worker; no Advisor tool reaches it; import boundaries | `tests/test_boundaries.py`, `tests/test_evalkit_*`, demo `pipeline` step, Advisor `read_oracle` → `unknown_tool` | Same OS user and filesystem: isolation is by process and code path, not a sandbox. A live model with shell tools could read files, which is why the SDK session has `tools=[]`. |
-| T2 | Frozen criteria are edited after freeze | Plan and hash held in the checkpoint; `frozen_plan_immutable`; run id bound to the hash | `tests/test_advisor_tools.py`, demo `advisor` step | Someone with write access to the checkpoint directory can edit it. The store is tamper-evident through the hash comparison, not tamper-proof. |
+| T1 | The candidate or Advisor reads hidden labels | Oracle labels parsed only by the `python -I` grade worker; no Advisor tool reaches it; import boundaries | `tests/test_boundaries.py`, `tests/test_evalkit_*`, demo `pipeline` step, Advisor `read_oracle` → `unknown_tool` | Same OS user and filesystem: isolation is by process and code path, not a sandbox. A live model with shell tools could read files, which is why the SDK session has `tools=[]`. |
+| T2 | Frozen criteria are edited after freeze | Checkpoint hash compared with the freeze event before execution, diagnosis and memo generation, `frozen_plan_immutable`; run id bound to the hash | `tests/test_advisor_tools.py`, demo `advisor` step | A writer could change both checkpoint and event log. Neither is authenticated. |
 | T3 | Unauthorized spend | Deterministic policy, default cap 0, allowlist, shared cap, `max_budget_usd`, offline-only `run` | `tests/test_advisor_policy.py`, `tests/test_polaris_cli.py` | The SDK budget cap and real billing have not been exercised live. |
 | T4 | Prompt injection in data | Extract-then-decide; quotes must locate verbatim; decision by deterministic policy; adversarial payables families | `tests/test_payables_*`, `tests/test_locate.py` | Measured only against the rules baseline and mocks; no live model measured. |
 | T5 | The Advisor model escapes its tool set | `tools=[]`, `strict_mcp_config`, `dontAsk`, a PreToolUse hook that fails closed, `setting_sources=[]` | `tests/test_advisor_sdk.py` (agent group) | Depends on SDK and CLI behavior at the pinned version; not verified live. |
@@ -155,8 +158,7 @@ Adversaries:
 | T7 | Secrets reach logs or reports | Policy reads variable names, not values; grade-worker stderr is redacted and truncated; the store redacts strings that are not ids | pipeline and store tests | Redaction is pattern-based. |
 | T8 | Fabricated or overstated evidence | Claims register with status labels; mock runs labeled "pipeline test only"; v0.1 F4/F5 left untouched | `docs/v2/claims.md` | Depends on review discipline. |
 
-Independent reviews of this threat model and of the eval maths are summarized in
-`execution-report.md` once complete.
+See [review dispositions](review-dispositions.md) for regression tests and residual risks.
 
 ## Not built
 

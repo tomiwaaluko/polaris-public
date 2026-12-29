@@ -50,7 +50,7 @@
   "data_separation": {
     "dev": "The 48-case dev fixture in the repository. Prompts and thresholds are tuned here.",
     "confirm": "A sealed pool outside the repository. Not opened by this plan.",
-    "notes": "Families do not cross splits. Nothing is tuned on confirm cases."
+    "notes": "Cases are disjoint. Template families can recur across splits. Nothing is tuned on confirm cases."
   },
   "metrics": [
     {
@@ -65,8 +65,8 @@
     },
     {
       "id": "schema_failure_rate",
-      "definition": "Share of attempted cases whose response did not parse or did not match the schema.",
-      "denominator": "All cases sent to the arm, minus infra and harness failures, which are reported separately."
+      "definition": "Model-class failures divided by all assignments.",
+      "denominator": "All assigned cases, including infrastructure and harness failures."
     }
   ],
   "sizing": {

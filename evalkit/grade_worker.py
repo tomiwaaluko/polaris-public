@@ -145,9 +145,7 @@ def main(argv: list[str] | None = None) -> int:
             scorer_module=args.scorer_module,
         )
     except Exception as exc:  # noqa: BLE001 - report redacted error type only, never labels
-        sys.stderr.write(
-            json.dumps({"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:200]}"}) + "\n"
-        )
+        sys.stderr.write(json.dumps({"ok": False, "error": type(exc).__name__}) + "\n")
         return 1
 
     sys.stdout.write(json.dumps({"ok": True, "worker_pid": os.getpid(), "scored": count}) + "\n")

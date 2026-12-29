@@ -15,7 +15,7 @@ kept as the model wrote it, apart from this header and the status table. The orc
 
 | ID | Finding | Checked | Action, before the protocol freeze |
 |---|---|---|---|
-| F1 | `schema_failure_rate` counted every failed envelope, timeouts included | Confirmed: `evalkit/metrics.py` used `n_cases - completed` | Now model-class failures only. `infra_failure_rate`, `harness_failure_rate` and `noncompletion_rate` are reported but not gated. Protocol and report updated, with tests. |
+| F1 | `schema_failure_rate` counted every failed envelope, timeouts included | Confirmed: `evalkit/metrics.py` used `n_cases - completed` | Now model-class failures only. Infrastructure and harness failures are reported separately. The subsequent review added a noncompletion check on both arms. Protocol and report updated, with tests. |
 | F2 | Advisor sizing used families; scoring used cases | Confirmed: `advisor/tools.py` `_sizing` | Sizing now uses cases, like `evalkit/decide.py`, and reports the family bound as a sensitivity. Tests updated. |
 | F3 | Discovery target said "lower bound above 0"; the rule needs at least 0.02 | Confirmed | The demo plan's success criteria now state the rule's thresholds |
 | F4 | Claim V9 implied nothing could be billed twice | Confirmed as an overreach | V9 now covers finished offline replay only and says live settlement is untested |

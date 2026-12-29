@@ -85,6 +85,13 @@ def verify(directory: Path) -> dict[str, Any]:
     }
 
 
+MIN_SEED_HEX_CHARS = 32  # 128 bits
+
+
+def _strong_seed(seed: str) -> bool:
+    return len(seed) >= MIN_SEED_HEX_CHARS and all(c in "0123456789abcdefABCDEF" for c in seed)
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -102,6 +109,14 @@ def main(argv: list[str] | None = None) -> None:
                 seed = os.environ.get("POLARIS_SEAL_SEED", "")
                 if not seed.strip():
                     parser.error("POLARIS_SEAL_SEED is required")
+                if not _strong_seed(seed):
+                    # A guessable seed would let anyone regenerate the sealed answers
+                    # from the public generator. The seed itself is never echoed.
+                    parser.error(
+                        "POLARIS_SEAL_SEED must be at least "
+                        f"{MIN_SEED_HEX_CHARS} hex characters, for example from "
+                        "python -c 'import secrets; print(secrets.token_hex(32))'"
+                    )
                 if args.n < 1:
                     parser.error("--n must be positive")
                 directory = args.out.resolve()

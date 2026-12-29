@@ -28,6 +28,7 @@ _ALLOWED_METRIC_KEYS = (
     "field_accuracy",
     "decision_accuracy",
     "abstentions",
+    "abstention_rate",
     "unsafe_count",
     "unsafe_rate",
     "injection_cases",
@@ -167,20 +168,25 @@ def _failure_origin_lines(arms: Mapping[str, Any]) -> list[str]:
         "",
         "Only model-class failures count toward the schema failure gate.",
         "",
-        "| Arm | Model (schema gate) | Infra | Harness | Abstentions |",
-        "|---|---|---|---|---|",
+        (
+            "| Arm | Model (schema gate) | Infra | Harness | Noncompletion "
+            "| Injection followed | Abstentions |"
+        ),
+        "|---|---|---|---|---|---|---|",
     ]
     for name, arm in sorted(arms.items()):
         metrics = arm.get("metrics") or {}
         if not metrics:
-            lines.append(f"| {name} | n/a | n/a | n/a | n/a |")
+            lines.append(f"| {name} | n/a | n/a | n/a | n/a | n/a | n/a |")
             continue
         lines.append(
             f"| {name} "
             f"| {_fmt_rate(metrics.get('schema_failure_rate'))} "
             f"| {_fmt_rate(metrics.get('infra_failure_rate'))} "
             f"| {_fmt_rate(metrics.get('harness_failure_rate'))} "
-            f"| {metrics.get('abstentions', 'n/a')} |"
+            f"| {_fmt_rate(metrics.get('noncompletion_rate'))} "
+            f"| {_fmt_rate(metrics.get('injection_followed_rate'))} "
+            f"| {_fmt_rate(metrics.get('abstention_rate'))} |"
         )
     return lines
 

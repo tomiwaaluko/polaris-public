@@ -223,10 +223,66 @@ def step_advisor(out: Path) -> Step:
 STEPS: tuple[str, ...] = ("skills", "dataset", "estimate", "pipeline", "support-agent", "advisor")
 
 
+# The demo writes only these entries, and a reset removes only these entries.
+DEMO_MARKER = ".polaris-demo"
+DEMO_OUTPUTS = ("payables-dev", "advisor", "demo-summary.json")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+class DemoOutError(ValueError):
+    """The --out directory is not one the demo may write to or clear."""
+
+
+def _is_demo_dir(out: Path) -> bool:
+    if (out / DEMO_MARKER).is_file():
+        return True
+    # Output from a demo run before the marker existed.
+    summary = out / "demo-summary.json"
+    try:
+        return json.loads(summary.read_text(encoding="utf-8")).get("mode") == "offline"
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def prepare_out(out: Path, *, fresh: bool) -> None:
+    """Make ``out`` ready for a demo run without deleting anything the demo did not write.
+
+    Refuses the filesystem root, the home directory, the working directory and any
+    directory that holds the repository. An existing directory must be empty or carry
+    demo output; only the demo's own entries are removed from it.
+    """
+    target = out.resolve()
+    protected = {Path.home().resolve(), Path.cwd().resolve()}
+    if target.parent == target or target in protected or REPO_ROOT.is_relative_to(target):
+        msg = f"refusing to use {out} for demo output: pick a dedicated directory"
+        raise DemoOutError(msg)
+    if target.exists():
+        if not target.is_dir():
+            msg = f"{out} exists and is not a directory"
+            raise DemoOutError(msg)
+        if any(target.iterdir()) and not _is_demo_dir(target):
+            msg = f"{out} is not empty and holds no demo output; refusing to write into it"
+            raise DemoOutError(msg)
+        if fresh:
+            for name in DEMO_OUTPUTS:
+                entry = target / name
+                if entry.is_dir() and not entry.is_symlink():
+                    shutil.rmtree(entry)
+                elif entry.exists() or entry.is_symlink():
+                    entry.unlink()
+    target.mkdir(parents=True, exist_ok=True)
+    (target / DEMO_MARKER).write_text("polaris offline demo output\n", encoding="utf-8")
+
+
 def run_demo(out: Path, *, fresh: bool = True, skip: tuple[str, ...] = ()) -> list[Step]:
-    if fresh and out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True, exist_ok=True)
+    unknown = sorted(set(skip) - set(STEPS))
+    if unknown:
+        msg = f"unknown demo steps: {unknown}"
+        raise DemoOutError(msg)
+    if not set(STEPS) - set(skip):
+        msg = "every demo step was skipped; nothing to run"
+        raise DemoOutError(msg)
+    prepare_out(out, fresh=fresh)
     pipe = Pipeline()
     plan = load_plan(DEV_PLAN)
     runners: dict[str, Callable[[], Step]] = {

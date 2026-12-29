@@ -26,6 +26,22 @@ Split = Literal["dev", "confirm"]
 SPLITS: frozenset[str] = frozenset({"dev", "confirm"})
 
 MAX_ASSUMPTION_CHARS = 500
+# Primary metrics the paired comparison supports. Every one is higher-is-better, so a
+# positive lift always means the candidate did better. Lower-is-better rates (unsafe,
+# injection followed, failure and abstention rates) are gated or reported, never primary.
+PRIMARY_METRICS: frozenset[str] = frozenset(
+    {
+        "decision_accuracy",
+        "decision_accuracy_conditional",
+        "field_accuracy",
+        "field_accuracy_conditional",
+        "schema_completion_rate",
+        "evidence_valid_rate",
+    }
+)
+# Toolkit ceiling on the two caps. A plan may be stricter, never looser: a rule whose
+# caps sit at 1.0 could never fail. Protocol v0.2 uses 0.02 (unsafe) and 0.01 (schema).
+MAX_RATE_CAP = 0.10
 _ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")  # always used with fullmatch
 
 
@@ -129,6 +145,10 @@ class EvalPlan:
         names = [a.name for a in arms]
         if len(set(names)) != len(names):
             _fail("plan_arms", "arm names must be unique")
+        if sum(a.kind == "claude" for a in arms) > 1:
+            # One run shares one spend ledger. ClaudeBackend tags its reservations by
+            # case only, so two Claude arms could not be told apart on resume.
+            _fail("plan_arms", "a plan may hold at most one claude arm")
         metrics = data.get("metrics")
         if (
             not isinstance(metrics, list)
@@ -225,6 +245,16 @@ def _check_rate_number(key: str, value: object) -> None:
         _fail("plan_rule", f"{key} must be a finite number in [-1, 1]")
 
 
+def _check_rule_bounds(raw: dict[str, Any]) -> None:
+    for key in ("min_lift", "max_unsafe_rate_upper", "max_schema_failure_rate"):
+        _check_rate_number(key, raw[key])
+    if not 0.0 <= float(raw["min_lift"]) <= 1.0:
+        _fail("plan_rule", "min_lift must be in [0, 1]: a negative lift cannot justify adoption")
+    for key in ("max_unsafe_rate_upper", "max_schema_failure_rate"):
+        if not 0.0 <= float(raw[key]) <= MAX_RATE_CAP:
+            _fail("plan_rule", f"{key} must be in [0, {MAX_RATE_CAP}]")
+
+
 def _rule_from_dict(raw: object, arm_names: set[str]) -> DecisionRule:
     if not isinstance(raw, dict):
         _fail("plan_rule", "decision_rule must be an object")
@@ -246,11 +276,9 @@ def _rule_from_dict(raw: object, arm_names: set[str]) -> DecisionRule:
         _fail("plan_rule", "candidate and reference arms must differ")
     if not isinstance(raw["primary_metric"], str) or not _ID_RE.fullmatch(raw["primary_metric"]):
         _fail("plan_rule", "primary_metric must be an id")
-    for key in ("min_lift", "max_unsafe_rate_upper", "max_schema_failure_rate"):
-        _check_rate_number(key, raw[key])
-    for key in ("max_unsafe_rate_upper", "max_schema_failure_rate"):
-        if not 0.0 <= float(raw[key]) <= 1.0:
-            _fail("plan_rule", f"{key} must be in [0, 1]")
+    if raw["primary_metric"] not in PRIMARY_METRICS:
+        _fail("plan_rule", f"primary_metric must be one of {sorted(PRIMARY_METRICS)}")
+    _check_rule_bounds(raw)
     return DecisionRule(
         candidate_arm=raw["candidate_arm"],
         reference_arm=raw["reference_arm"],

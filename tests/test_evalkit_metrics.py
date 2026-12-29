@@ -10,6 +10,7 @@ from evalkit.metrics import (
     origin_of_failure,
     paired_cluster_bootstrap,
 )
+from evalkit.workloads.payables import PayablesWorkload
 
 
 def test_clopper_pearson_reference_values() -> None:
@@ -224,7 +225,10 @@ def test_schema_failure_rate_counts_only_model_failures() -> None:
     [
         ("model:refusal", "model"),
         ("infra:timeout", "infra"),
+        ("model:timeout", "infra"),
+        ("other:timeout", "harness"),
         ("harness:invalid_envelope", "harness"),
+        ("harness:settled_without_checkpoint", "harness"),
         ("model", "harness"),
         ("other:x", "harness"),
         ("", "harness"),
@@ -232,3 +236,23 @@ def test_schema_failure_rate_counts_only_model_failures() -> None:
 )
 def test_origin_of_failure(failure: str, origin: str) -> None:
     assert origin_of_failure(failure) == origin
+
+
+def test_every_declared_metric_id_is_computed() -> None:
+    declared = PayablesWorkload().info().metric_ids
+    m = compute_arm_metrics([], [], mode="offline")
+    computed = set(m) | {"decision_accuracy", "field_accuracy"}
+    assert set(declared) <= computed, sorted(set(declared) - computed)
+
+
+@pytest.mark.parametrize("ids", [["a"], ["a", "a", "b"], ["a", "c"]])
+def test_bootstrap_requires_complete_unique_pairs(ids: list[str]) -> None:
+    with pytest.raises(ValueError, match="identical, unique"):
+        paired_cluster_bootstrap(
+            [_score(i, family="f") for i in ids],
+            [_score(i, family="f") for i in ("a", "b")],
+            candidate_arm="candidate",
+            reference_arm="reference",
+            primary_metric="decision_accuracy",
+            seed=1,
+        )

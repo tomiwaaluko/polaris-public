@@ -101,6 +101,7 @@ def test_report_separates_failures_by_origin() -> None:
     metrics["harness_failure_rate"] = {"value": 0.0, "numerator": 0, "denominator": 24}
     metrics["noncompletion_rate"] = {"value": 0.375, "numerator": 9, "denominator": 24}
     metrics["abstentions"] = 2
+    metrics["abstention_rate"] = {"value": 2 / 24, "numerator": 2, "denominator": 24}
 
     report = build_json_report(summary)
     kept = report["arms"]["rules"]["metrics"]
@@ -112,4 +113,7 @@ def test_report_separates_failures_by_origin() -> None:
     row = next(line for line in md.splitlines() if line.startswith("| rules |") and "3/24" in line)
     assert "6/24" in row
     assert "0/24" in row
-    assert row.rstrip().endswith("| 2 |")
+    assert "9/24" in row
+    assert "0/6" in row
+    assert "2/24" in row
+    assert kept["abstention_rate"]["numerator"] == 2

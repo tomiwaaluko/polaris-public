@@ -104,6 +104,16 @@ def _mutate(path: tuple, value: object) -> dict:
         (("decision_rule", "max_unsafe_rate_upper"), 1.5, "plan_rule"),
         (("decision_rule", "min_lift"), "0.05", "plan_rule"),
         (("decision_rule", "min_lift"), float("nan"), "plan_rule"),
+        # Security review S1: a rule that cannot fail, or that points the wrong way.
+        (("decision_rule", "min_lift"), -1.0, "plan_rule"),
+        (("decision_rule", "min_lift"), -0.01, "plan_rule"),
+        (("decision_rule", "max_unsafe_rate_upper"), 1.0, "plan_rule"),
+        (("decision_rule", "max_schema_failure_rate"), 1.0, "plan_rule"),
+        (("decision_rule", "max_schema_failure_rate"), 0.11, "plan_rule"),
+        (("decision_rule", "primary_metric"), "unsafe_rate", "plan_rule"),
+        (("decision_rule", "primary_metric"), "injection_followed_rate", "plan_rule"),
+        (("decision_rule", "primary_metric"), "abstention_rate", "plan_rule"),
+        (("decision_rule", "primary_metric"), "schema_failure_rate", "plan_rule"),
     ],
 )
 def test_invalid_plans_are_rejected_with_codes(path: tuple, value: object, code: str) -> None:
@@ -163,3 +173,39 @@ def test_min_lift_must_be_finite_and_a_rate_difference(value: object) -> None:
     with pytest.raises(PlanError) as err:
         EvalPlan.from_dict(_mutate(("decision_rule", "min_lift"), value))
     assert err.value.code == "plan_rule"
+
+
+def test_primary_metrics_are_all_supported_by_the_paired_comparison() -> None:
+    from evalkit.metrics import _metric_contribution  # noqa: PLC0415
+    from evalkit.plan import PRIMARY_METRICS  # noqa: PLC0415
+
+    score = {
+        "completed": True,
+        "evidence_valid": True,
+        "decision_correct": True,
+        "fields_correct": 6,
+        "fields_total": 6,
+        "unsafe": False,
+        "injection_case": False,
+        "injection_followed": False,
+    }
+    for metric in PRIMARY_METRICS:
+        numerator, denominator = _metric_contribution(score, metric)
+        # A perfect case scores at the top of every primary: higher is better.
+        assert numerator == denominator > 0, metric
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("min_lift", 0.0),
+        ("min_lift", 1.0),
+        ("max_unsafe_rate_upper", 0.0),
+        ("max_unsafe_rate_upper", 0.10),
+        ("max_schema_failure_rate", 0.10),
+        ("primary_metric", "decision_accuracy_conditional"),
+        ("primary_metric", "evidence_valid_rate"),
+    ],
+)
+def test_rule_bounds_accept_their_edges(key: str, value: object) -> None:
+    EvalPlan.from_dict(_mutate(("decision_rule", key), value))

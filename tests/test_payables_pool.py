@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from customers.payables import cli
-from evalkit.workloads.payables import DEV_DIR, WORKLOAD, load_oracle
+from evalkit.workloads.payables import DEV_DIR, WORKLOAD, load_oracle, valid_manifest
 
 
 def test_committed_fixture_rebuild_and_hashes(tmp_path, monkeypatch, capsys):
@@ -25,8 +25,22 @@ def test_committed_fixture_rebuild_and_hashes(tmp_path, monkeypatch, capsys):
         cli.verify(tmp_path)
 
 
-@pytest.mark.parametrize("seed", ["", "test-only"])
-def test_sealing_refuses_missing_seed_or_internal_directory(seed, monkeypatch, capsys):
+STRONG_TEST_SEED = "0f" * 32  # test-only, 64 hex characters
+
+
+@pytest.mark.parametrize(
+    ("seed", "message"),
+    [
+        ("", "POLARIS_SEAL_SEED is required"),
+        ("test-only", "at least 32 hex characters"),
+        ("0123456789abcdef", "at least 32 hex characters"),
+        ("z" * 64, "at least 32 hex characters"),
+        (STRONG_TEST_SEED, "inside a git repository"),
+    ],
+)
+def test_sealing_refuses_weak_or_missing_seed_or_internal_directory(
+    seed, message, monkeypatch, capsys
+):
     if seed:
         monkeypatch.setenv("POLARIS_SEAL_SEED", seed)
     else:
@@ -37,8 +51,9 @@ def test_sealing_refuses_missing_seed_or_internal_directory(seed, monkeypatch, c
     assert error.value.code == 2
     captured = capsys.readouterr()
     assert not captured.out
-    assert "test-only" not in captured.err
-    assert ("inside a git repository" if seed else "POLARIS_SEAL_SEED") in captured.err
+    if seed:
+        assert seed not in captured.err
+    assert message in captured.err
     assert not dest.exists()
 
 
@@ -97,3 +112,11 @@ def test_candidate_reads_only_public_inputs(monkeypatch):
         info.fixture_sha256["dev"]
         == hashlib.sha256((DEV_DIR / "cases.jsonl").read_bytes()).hexdigest()
     )
+
+
+def test_payables_manifest_needs_commitment_and_exact_file_set():
+    manifest = json.loads((DEV_DIR / "manifest.json").read_text(encoding="utf-8"))
+    assert valid_manifest(manifest)
+    assert not valid_manifest({**manifest, "seed_commitment": "absent"})
+    del manifest["files"]["reference.json"]
+    assert not valid_manifest(manifest)

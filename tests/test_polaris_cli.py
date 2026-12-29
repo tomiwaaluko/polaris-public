@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from polaris.cli import main
-from polaris.demo import DEV_PLAN, STEPS
+from polaris.demo import DEMO_MARKER, DEV_PLAN, STEPS, prepare_out
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -93,3 +93,46 @@ def test_support_passthrough(tmp_path):
     out = tmp_path / "support.json"
     assert main(["support", "run", "--policy", "reference", "--seed", "7", "--json", str(out)]) == 0
     assert json.loads(out.read_text(encoding="utf-8"))["simulated"] is True
+
+
+def test_demo_refuses_a_non_empty_directory_it_did_not_write(tmp_path, capsys):
+    keep = tmp_path / "notes.txt"
+    keep.write_text("mine", encoding="utf-8")
+    assert main(["demo", "--offline", "--out", str(tmp_path)]) == 2
+    assert keep.read_text(encoding="utf-8") == "mine"
+    assert "refusing" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("which", ["home", "cwd", "repo"])
+def test_demo_refuses_protected_directories(which, capsys):
+    target = {
+        "home": Path.home(),
+        "cwd": Path.cwd(),
+        "repo": Path(__file__).resolve().parent.parent,
+    }[which]
+    assert main(["demo", "--offline", "--out", str(target)]) == 2
+    assert "refusing" in capsys.readouterr().err
+
+
+def test_demo_refuses_skipping_every_step_before_touching_out(tmp_path, capsys):
+    out = tmp_path / "demo"
+    out.mkdir()
+    (out / "demo-summary.json").write_text('{"mode": "offline"}', encoding="utf-8")
+    args = ["demo", "--offline", "--out", str(out)]
+    for step in STEPS:
+        args += ["--skip", step]
+    assert main(args) == 2
+    assert (out / "demo-summary.json").is_file()
+    assert "skipped" in capsys.readouterr().err
+
+
+def test_demo_reset_removes_only_its_own_outputs(tmp_path):
+    out = tmp_path / "demo"
+    prepare_out(out, fresh=True)
+    (out / "advisor").mkdir()
+    (out / "advisor" / "old.json").write_text("{}", encoding="utf-8")
+    (out / "keep.txt").write_text("mine", encoding="utf-8")
+    prepare_out(out, fresh=True)
+    assert not (out / "advisor").exists()
+    assert (out / "keep.txt").read_text(encoding="utf-8") == "mine"
+    assert (out / DEMO_MARKER).is_file()

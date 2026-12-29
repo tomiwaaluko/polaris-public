@@ -229,6 +229,32 @@ class EngagementStore:
             current = self._read()
             self._append(tool, current.state, current, info, error=error)
 
+    def frozen_hash_on_record(self) -> str | None:
+        """The config hash the last successful freeze wrote to ``events.jsonl``.
+
+        The checkpoint carries its own copy of the frozen hash, so an edit to both the
+        plan and that copy would pass a self-check. The event log is append-only and
+        was written at freeze time; comparing against it catches that edit. It is a
+        consistency check against local edits, not a signature.
+        """
+        try:
+            lines = self.events_path.read_text(encoding="ascii").splitlines()
+        except (FileNotFoundError, UnicodeDecodeError):
+            return None
+        found: str | None = None
+        for line in lines:
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(event, dict) or event.get("tool") != "freeze_evaluation":
+                continue
+            info = event.get("info")
+            value = info.get("config_hash") if isinstance(info, dict) else None
+            if event.get("ok") is True and isinstance(value, str):
+                found = value
+        return found
+
     def _save(
         self, current: Checkpoint, new: Checkpoint, tool: str, info: Mapping[str, object]
     ) -> Checkpoint:

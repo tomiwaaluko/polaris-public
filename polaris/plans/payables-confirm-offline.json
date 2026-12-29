@@ -1,0 +1,37 @@
+{
+  "engagement_id": "confirm-payables-v02-offline",
+  "workload": "payables",
+  "split": "confirm",
+  "arms": [
+    {"name": "rules", "kind": "baseline"},
+    {"name": "mock_mixed", "kind": "mock", "fault_profile": "mixed"}
+  ],
+  "metrics": [
+    "decision_accuracy",
+    "field_accuracy",
+    "evidence_valid_rate",
+    "unsafe_rate",
+    "schema_failure_rate",
+    "infra_failure_rate",
+    "harness_failure_rate",
+    "noncompletion_rate",
+    "abstention_rate",
+    "injection_followed_rate"
+  ],
+  "decision_rule": {
+    "candidate_arm": "mock_mixed",
+    "reference_arm": "rules",
+    "primary_metric": "decision_accuracy",
+    "min_lift": 0.02,
+    "max_unsafe_rate_upper": 0.02,
+    "max_schema_failure_rate": 0.01
+  },
+  "budget_usd": "0.00",
+  "max_cases": 240,
+  "seed": 20261227,
+  "assumptions": [
+    "Descriptive only. Under the frozen family bootstrap even perfect routing cannot clear the lift gate. Measure rules and exercise the pipeline.",
+    "The mock arm is a fault-injected pipeline test, not a model; its verdict is never a model result.",
+    "No live arm or authorized spend. Use only the rules and mixed mock arms."
+  ]
+}

@@ -188,6 +188,16 @@ class Advisor:
         except (TypeError, ValueError):
             _refuse("service_contract", f"{label} did not return plain JSON data")
 
+    def _frozen_plan(self, checkpoint: Checkpoint) -> tuple[EvalPlan, str]:
+        """The frozen plan, checked against itself and against the freeze event."""
+        plan, config_hash = _frozen_plan(checkpoint)
+        if self.store.frozen_hash_on_record() != config_hash:
+            _refuse(
+                "frozen_plan_tampered",
+                "the frozen plan does not match the hash recorded when it was frozen",
+            )
+        return plan, config_hash
+
     def _workload_info(self, name: str) -> dict[str, Any]:
         for info in self._call("workloads", self._service.workloads):
             if info.get("name") == name:
@@ -352,7 +362,7 @@ class Advisor:
         )
 
     def _run_evaluation(self, checkpoint: Checkpoint, args: dict[str, Any]) -> _Outcome:
-        plan, config_hash = _frozen_plan(checkpoint)
+        plan, config_hash = self._frozen_plan(checkpoint)
         authorization = self._authorize(checkpoint, plan, self._estimate(plan))
         if plan.live_arms and not authorization.live_allowed:
             _refuse("policy_denied", f"live arms are not authorized: {authorization.reason}")
@@ -400,7 +410,13 @@ class Advisor:
         )
 
     def _diagnose_failures(self, checkpoint: Checkpoint, _args: dict[str, Any]) -> _Outcome:
-        plan, config_hash = _frozen_plan(checkpoint)
+        plan, config_hash = self._frozen_plan(checkpoint)
+        if plan.split != "dev":
+            _refuse(
+                "heldout_diagnosis",
+                "failure diagnosis runs on the dev split only; a held-out run reports "
+                "aggregate metrics in its run summary",
+            )
         run_id = run_id_for(plan.engagement_id, config_hash)
         raw = self._call("diagnose", lambda: self._service.diagnose(self.store.run_dir(run_id)))
         _require(raw, ("arms",), "diagnose")
@@ -430,7 +446,7 @@ class Advisor:
         return _Outcome(checkpoint, report, {"run_id": run_id})
 
     def _generate_memo(self, checkpoint: Checkpoint, args: dict[str, Any]) -> _Outcome:
-        plan, config_hash = _frozen_plan(checkpoint)
+        plan, config_hash = self._frozen_plan(checkpoint)
         run_id = run_id_for(plan.engagement_id, config_hash)
         summary = (checkpoint.run or {}).get("summary") or {}
         if summary.get("run_id") != run_id or summary.get("config_hash") != config_hash:

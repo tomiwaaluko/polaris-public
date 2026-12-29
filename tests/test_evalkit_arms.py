@@ -10,7 +10,7 @@ import pytest
 
 from evalkit import registry
 from evalkit.arms import FABRICATED_QUOTE, FAULT_PROFILES, execute_arm
-from evalkit.plan import ArmSpec, EvalPlan
+from evalkit.plan import ArmSpec, EvalPlan, PlanError
 from evalkit.service import Authorization
 from polaris_runner.claude import ClaudeBackend, ClaudeConfig
 from polaris_runner.contract import make_envelope
@@ -237,7 +237,13 @@ def test_live_claude_reserves_settles_and_skips_settled_on_resume(toy_cases) -> 
     )
     assert second.status == "completed"
     assert second.calls_made == 2
+    assert second.cost_picousd == 4 * unit_cost_pico
     assert called == [c["case_id"] for c in subset]
+    # The two settled-but-uncheckpointed cases stay in N as harness failures.
+    assert [e["case_id"] for e in second.envelopes] == [c["case_id"] for c in subset]
+    assert [e.get("failure") for e in second.envelopes[:2]] == [
+        "harness:settled_without_checkpoint"
+    ] * 2
 
     ledger = SpendLedger(ledger_path, cap_usd=Decimal("1.00"))
     rows = ledger.reservations()
@@ -314,3 +320,139 @@ def test_live_claude_does_not_double_reserve_real_claude_backend(toy_cases) -> N
     # Exactly 1 reservation per case (no double-reserve).
     assert len(ledger.reservations()) == 2
     assert all(r.state == "settled" for r in ledger.reservations())
+
+
+def _fake_claude_client(calls: list[str]) -> SimpleNamespace:
+    class FakeMessages:
+        def create(self, **kwargs):
+            calls.append("call")
+            return SimpleNamespace(
+                id="msg_fake",
+                model="claude-haiku-5-5",
+                stop_reason="end_turn",
+                content=[
+                    SimpleNamespace(
+                        type="text",
+                        text='{"vendor":"SynthCorp0","amount":100,"quote":"Amount: $100"}',
+                    )
+                ],
+                usage=SimpleNamespace(
+                    input_tokens=50,
+                    output_tokens=20,
+                    cache_read_input_tokens=0,
+                    cache_creation_input_tokens=0,
+                    cache_creation=None,
+                    service_tier="standard",
+                    inference_geo="global",
+                    speed=None,
+                    server_tool_use=None,
+                ),
+            )
+
+    return SimpleNamespace(max_retries=0, messages=FakeMessages())
+
+
+def test_real_claude_backend_resume_does_not_resend_settled_cases(toy_cases) -> None:
+    # Review finding S4: ClaudeBackend tags reservations "sync", not with the arm name,
+    # so resume used to miss them and would have billed the same cases twice.
+    tmp_path, cases = toy_cases
+    subset = cases[:4]
+    spec = WORKLOAD.engagement_spec()
+    ledger_path = tmp_path / "claude_resume.sqlite3"
+    auth = Authorization(
+        live_allowed=True,
+        budget_usd=Decimal("1.00"),
+        source="policy",
+        reason="offline fake SDK test",
+        ledger_path=ledger_path,
+    )
+    plan = _plan(
+        {"name": "haiku", "kind": "claude", "model": "claude-haiku-5-5", "max_tokens": 256}
+    )
+    arm = plan.arms[1]
+    calls: list[str] = []
+
+    def factory(arm_spec, eng_spec, ledger, authorization):
+        return ClaudeBackend(
+            _fake_claude_client(calls),
+            eng_spec,
+            ledger,
+            ClaudeConfig(model=arm_spec.model, max_tokens=arm_spec.max_tokens),
+        )
+
+    def run(selected):
+        return execute_arm(
+            arm,
+            plan,
+            WORKLOAD,
+            spec,
+            selected,
+            run_dir=tmp_path,
+            authorization=auth,
+            transport_factory=factory,
+        )
+
+    run(subset[:2])
+    assert len(calls) == 2
+    second = run(subset)
+    assert len(calls) == 4  # only the two new cases were sent
+    assert second.calls_made == 2
+    assert [e.get("failure") for e in second.envelopes[:2]] == [
+        "harness:settled_without_checkpoint"
+    ] * 2
+    assert len(SpendLedger(ledger_path, cap_usd=Decimal("1.00")).reservations()) == 4
+
+
+def test_interrupt_during_a_managed_call_holds_the_reservation(toy_cases) -> None:
+    tmp_path, cases = toy_cases
+    spec = WORKLOAD.engagement_spec()
+    ledger_path = tmp_path / "interrupt.sqlite3"
+    auth = Authorization(
+        live_allowed=True,
+        budget_usd=Decimal("1.00"),
+        source="policy",
+        reason="offline fake-transport test",
+        ledger_path=ledger_path,
+    )
+    plan = _plan(
+        {"name": "haiku", "kind": "claude", "model": "claude-haiku-5-5", "max_tokens": 256}
+    )
+    arm = plan.arms[1]
+
+    class Interrupting:
+        def run_case(self, case):
+            raise KeyboardInterrupt
+
+    def factory(arm_spec, eng_spec, ledger, authorization):
+        return Interrupting()
+
+    def run():
+        return execute_arm(
+            arm,
+            plan,
+            WORKLOAD,
+            spec,
+            cases[:1],
+            run_dir=tmp_path,
+            authorization=auth,
+            transport_factory=factory,
+        )
+
+    with pytest.raises(KeyboardInterrupt):
+        run()
+    ledger = SpendLedger(ledger_path, cap_usd=Decimal("1.00"))
+    assert [r.state for r in ledger.reservations()] == ["ambiguous"]
+    # Resume does not resend it: the case is reported as unresolved.
+    again = run()
+    assert again.envelopes[0]["failure"] == "infra:unresolved_reservation"
+
+
+def test_a_plan_may_hold_only_one_claude_arm() -> None:
+    raw = _plan(
+        {"name": "haiku", "kind": "claude", "model": "claude-haiku-5-5", "max_tokens": 256}
+    ).to_dict()
+    raw["arms"].append(
+        {"name": "sonnet", "kind": "claude", "model": "claude-sonnet-5-5", "max_tokens": 256}
+    )
+    with pytest.raises(PlanError, match="at most one claude arm"):
+        EvalPlan.from_dict(raw)

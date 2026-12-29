@@ -114,12 +114,15 @@ def _resolve_confirm_dir(name: str) -> Path:
             "(refusing to fall back to dev)"
         )
         raise SplitUnavailableError(msg)
-    base = Path(raw)
+    base = Path(raw).resolve()
+    if base.is_relative_to(REPO_ROOT):
+        msg = f"{SEALED_DIR_ENV} must be outside the repository"
+        raise SplitUnavailableError(msg)
     for candidate in (base / name / "confirm", base / "confirm", base):
         if _looks_like_split_dir(candidate):
             return candidate
     msg = (
-        f"confirm split for {name!r} not found under {SEALED_DIR_ENV}={base} "
+        f"confirm split for {name!r} not found under {SEALED_DIR_ENV} "
         "(refusing to fall back to dev)"
     )
     raise SplitUnavailableError(msg)
@@ -132,7 +135,10 @@ def _workload_split_hook(name: str, split: str) -> Path | None:
         return None
     hook: Any = getattr(mod, "split_dir", None)
     if callable(hook):
-        hook_path = Path(hook(split))
+        try:
+            hook_path = Path(hook(split))
+        except ValueError as exc:
+            raise SplitUnavailableError(str(exc)) from exc
         if hook_path.is_dir():
             return hook_path
     return None
@@ -149,18 +155,29 @@ def resolve_split_dir(
 
     For ``confirm``, ``POLARIS_SEALED_DIR`` must be set unless an explicit test
     override was supplied. This function never falls back to ``dev``.
+
+    A workload that reads its own cases (a module-level ``split_dir`` hook) is asked
+    first, so grading and validation read the same directory the arms read. The pipeline
+    also checks that the cases it grades equal the cases the workload served.
     """
     if overrides and split in overrides:
         chosen = Path(overrides[split])
         if not chosen.is_dir():
             msg = f"configured split directory for {name}/{split} does not exist: {chosen}"
             raise SplitUnavailableError(msg)
+        if split == "confirm" and chosen.resolve().is_relative_to(REPO_ROOT):
+            msg = "confirm split must be outside the repository"
+            raise SplitUnavailableError(msg)
+        fixed = _workload_split_hook(name, split)
+        if fixed is not None and fixed.resolve() != chosen.resolve():
+            msg = "split override differs from the workload's own directory"
+            raise SplitUnavailableError(msg)
         return chosen
-    if split == "confirm":
-        return _resolve_confirm_dir(name)
     hook_path = _workload_split_hook(name, split)
     if hook_path is not None:
         return hook_path
+    if split == "confirm":
+        return _resolve_confirm_dir(name)
     candidate = root / "customers" / name / "data" / split
     if candidate.is_dir():
         return candidate

@@ -34,12 +34,6 @@
     }
   },
   "examples": [],
-  "hypotheses": [
-    {
-      "finding": "Truncation persists outside dev.",
-      "evidence": "4 of 48 faulty-mock cases stopped with max_tokens. Aggregate counts only; no case was opened.",
-      "proposed_dev_experiment": "Write new long-invoice dev cases, then vary max_tokens on dev. The held-out cases are not touched."
-    }
-  ],
+  "hypotheses": [],
   "heldout_used": false
 }

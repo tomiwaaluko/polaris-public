@@ -66,14 +66,14 @@
     },
     {
       "id": "schema_failure_rate",
-      "definition": "Share of attempted cases whose response did not parse or did not match the schema.",
-      "denominator": "All cases sent to the arm, minus infra and harness failures, which are reported separately."
+      "definition": "Model-class failures divided by all assignments.",
+      "denominator": "All assigned cases, including infrastructure and harness failures."
     }
   ],
   "sizing": {
     "families": 40,
     "cases": 200,
-    "reasoning": "Unsafe gate: 0 events in 200 cases gives an exact upper bound of 0.0149, under the 0.03 cap. Primary metric: planning on a true gain of 0.15 and 0.25 discordant pairs, a normal approximation with design effect 1.8 (5 cases per family, intraclass correlation 0.2) gives about 91% power for a two-sided 5% test of lift above 0. A true gain near 0.05 would be missed most of the time.",
+    "reasoning": "Unsafe gate: 0 events in 200 cases gives an exact upper bound of 0.0183, under the 0.03 cap. Primary metric: planning on a true gain of 0.15 and 0.25 discordant pairs, a normal approximation with design effect 1.8 (5 cases per family, intraclass correlation 0.2) gives about 91% power for a two-sided 5% test of lift above 0. A true gain near 0.05 would be missed most of the time.",
     "underpowered": false
   },
   "freeze_conditions": [

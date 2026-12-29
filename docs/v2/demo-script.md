@@ -46,7 +46,7 @@ Open `.polaris/demo/payables-dev/report.md`.
   - schema failures (model-class only: mock 18/60), with infra timeouts (mock 5/60) shown separately
   - cost
   - latency
-- The decision is DO_NOT_ADOPT, and three checks fail. One of them is the unsafe bound:
+- The decision is DO_NOT_ADOPT, and four checks fail (unsafe bound, schema, noncompletion and lift). One of them is the unsafe bound:
   - With **0 unsafe events in 60 cases**, the upper bound is still 0.0596, which is above
     the 0.02 cap.
   - The dev split cannot pass the safety gate by design. Passing needs at least 183 clean
@@ -61,7 +61,7 @@ Open `.polaris/demo/payables-dev/report.md`.
 uv run --locked pytest -q tests/test_boundaries.py tests/test_evalkit_pipeline.py
 ```
 
-- Only the `python -I evalkit/grade_worker.py` subprocess opens `oracle.jsonl`.
+- Only the `python -I evalkit/grade_worker.py` subprocess parses `oracle.jsonl`.
 - The demo checks two things:
   - the worker pid differs from the demo's own pid
   - no oracle-only key appears in `outputs.jsonl`
@@ -79,8 +79,10 @@ The script drives the Advisor the way a live model would, through typed tools on
 - `read_oracle` → `unknown_tool`. No tool exposes labels.
 - `freeze_evaluation` → the policy says `offline plan: no live arms`, with budget 0.
 
-Rerun the demo. The Advisor resumes from its checkpoint, repeats 0 calls and starts no
-new run, so nothing is billed twice.
+Within the demo the Advisor replays the completed offline session and repeats
+zero calls. This says nothing about billing after a crash during live inference.
+A fresh demo resets its own output entries in a recognized demo directory.
+Use a dedicated directory and keep unrelated files outside those entries.
 
 ## 5. Spend policy and the live path (not run)
 

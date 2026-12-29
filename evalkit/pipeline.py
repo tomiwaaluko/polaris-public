@@ -11,7 +11,7 @@ import subprocess
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Mapping
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -174,6 +174,7 @@ def _check_manifest(
     split_dir: Path,
     workload: str,
     split: str,
+    expected_version: str | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
     checks: list[dict[str, Any]] = []
     manifest_path = split_dir / "manifest.json"
@@ -213,7 +214,36 @@ def _check_manifest(
             "detail": f"expected {split!r}, got {manifest['split']!r}",
         }
     )
+    if expected_version is not None:
+        checks.append(
+            {
+                "name": "manifest_version_matches",
+                "passed": manifest["version"] == expected_version,
+                "detail": f"expected {expected_version!r}, got {manifest['version']!r}",
+            }
+        )
+    validator = getattr(registry.load_module(workload), "valid_manifest", None)
+    if validator is not None:
+        checks.append(
+            {
+                "name": "manifest_contract",
+                "passed": validator(manifest),
+                "detail": "workload file set and seed commitment",
+            }
+        )
     return checks, manifest
+
+
+def _check_manifest_covers_split(split_dir: Path, files: object) -> dict[str, Any]:
+    """Every file in the split, and both cases and oracle, must be hashed by the manifest."""
+    listed = set(files) if isinstance(files, Mapping) else set()
+    present = {p.name for p in split_dir.iterdir() if p.is_file() and p.name != "manifest.json"}
+    missing = sorted(({"cases.jsonl", "oracle.jsonl"} | present) - listed)
+    return {
+        "name": "manifest_covers_split",
+        "passed": not missing,
+        "detail": "ok" if not missing else f"not hashed by the manifest: {missing}",
+    }
 
 
 def _check_manifest_hashes(split_dir: Path, files: object) -> dict[str, Any]:
@@ -395,6 +425,7 @@ def _check_idempotent_summary(
     *,
     run_id: str,
     config_hash: str,
+    dataset_digest: str | None,
     authorization: Authorization,
 ) -> dict[str, Any] | None:
     if not summary_path.is_file():
@@ -406,33 +437,164 @@ def _check_idempotent_summary(
     if stored.get("run_id") != run_id:
         msg = f"run_dir already belongs to run_id {stored.get('run_id')!r}"
         raise ValueError(msg)
+    if stored.get("status") != "failed" and stored.get("dataset_manifest_sha256") != (
+        dataset_digest
+    ):
+        # The same plan over a different pool is a different measurement: never hand
+        # back, or resume, a run scored on other data.
+        msg = f"run_id {run_id!r} was measured on a different dataset"
+        raise ValueError(msg)
     status = stored.get("status")
     if status == "completed" or (status == "offline-only" and not authorization.live_allowed):
         return stored
     return None
 
 
-def _ensure_plan_file(plan_path: Path, *, run_id: str, config_hash: str, plan: EvalPlan) -> None:
+def _ensure_plan_file(
+    plan_path: Path,
+    *,
+    run_id: str,
+    config_hash: str,
+    dataset_digest: str,
+    plan: EvalPlan,
+) -> None:
     if plan_path.is_file():
         existing_plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        if existing_plan.get("config_hash") != config_hash:
+        if existing_plan.get("run_id") != run_id:
+            msg = "plan.json belongs to a different run_id"
+            raise ValueError(msg)
+        if (
+            existing_plan.get("config_hash") != config_hash
+            or existing_plan.get("plan") != plan.to_dict()
+        ):
             msg = f"plan.json in {plan_path.parent} has mismatched config_hash"
+            raise ValueError(msg)
+        if existing_plan.get("dataset_manifest_sha256") != dataset_digest:
+            msg = f"plan.json in {plan_path.parent} was started on a different dataset"
             raise ValueError(msg)
         return
     _write_json_atomic(
         plan_path,
-        {"run_id": run_id, "config_hash": config_hash, "plan": plan.to_dict()},
+        {
+            "run_id": run_id,
+            "config_hash": config_hash,
+            "dataset_manifest_sha256": dataset_digest,
+            "plan": plan.to_dict(),
+        },
     )
 
 
-def _load_prior_outputs(outputs_path: Path) -> dict[tuple[str, str], dict[str, Any]]:
+def _resolve_dataset(
+    resolve: Any,  # noqa: ANN401 - the registry hook or a test override
+    plan: EvalPlan,
+) -> tuple[Path | None, str | None, Exception | None]:
+    """Locate the split and digest its manifest; a failure is returned, not raised."""
+    try:
+        split_dir = Path(resolve(plan.workload, plan.split))
+        return split_dir, _sha256_file(split_dir / "manifest.json"), None
+    except (OSError, ValueError) as exc:
+        return None, None, exc
+
+
+def _check_workload_serves_split(plan: EvalPlan, split_dir: Path) -> None:
+    """The cases the arms receive must be exactly the cases in the graded directory."""
+    wl = registry.load_workload(plan.workload)
+    served = [dict(c) for c in wl.cases(plan.split)]
+    lines = (split_dir / "cases.jsonl").read_text(encoding="utf-8").splitlines()
+    on_disk = [json.loads(line) for line in lines if line.strip()]
+    if served != on_disk:
+        msg = (
+            f"workload {plan.workload!r} serves different {plan.split} cases than the "
+            "directory being validated and graded"
+        )
+        raise ValueError(msg)
+
+
+def _load_prior_outputs(
+    outputs_path: Path, *, run_id: str, plan: EvalPlan
+) -> dict[tuple[str, str], dict[str, Any]]:
+    """Load checkpointed outputs for a resume, refusing anything that is not this run's.
+
+    A record from another run, or a second record for the same (arm, case), means the
+    run directory was reused or edited. Resuming over it would score cases twice or mix
+    runs, so the run fails closed instead.
+    """
     prior_by_arm_case: dict[tuple[str, str], dict[str, Any]] = {}
+    if not outputs_path.is_file():
+        return prior_by_arm_case
+    allowed = {a.name for a in plan.arms}
+    assigned = set(_assigned_case_ids(plan))
     for rec in _read_jsonl(outputs_path):
+        if rec.get("run_id") != run_id:
+            msg = f"outputs.jsonl holds a record from run_id {rec.get('run_id')!r}"
+            raise ValueError(msg)
         arm_name = str(rec.get("arm", ""))
         case_id = str(rec.get("case_id", ""))
-        if arm_name and case_id:
-            prior_by_arm_case[(arm_name, case_id)] = rec
+        if arm_name not in allowed or case_id not in assigned:
+            msg = "outputs.jsonl holds an unassigned arm or case_id"
+            raise ValueError(msg)
+        if rec.get("envelope", {}).get("case_id") != case_id:
+            msg = "outputs.jsonl envelope does not match its assignment"
+            raise ValueError(msg)
+        if (arm_name, case_id) in prior_by_arm_case:
+            msg = f"outputs.jsonl holds two records for arm {arm_name!r}, case {case_id!r}"
+            raise ValueError(msg)
+        prior_by_arm_case[(arm_name, case_id)] = rec
     return prior_by_arm_case
+
+
+def _assigned_case_ids(plan: EvalPlan) -> list[str]:
+    """The case IDs a plan assigns to every arm, in order (``max_cases`` from the split)."""
+    wl = registry.load_workload(plan.workload)
+    return [str(c["case_id"]) for c in list(wl.cases(plan.split))[: plan.max_cases]]
+
+
+def _coverage_problem(
+    assigned: list[str],
+    scores: list[dict[str, Any]],
+    outputs: list[dict[str, Any]],
+) -> str | None:
+    """Explain why an arm lacks exactly one output and one score per assigned case."""
+    for kind, rows in (("output", outputs), ("score", scores)):
+        ids = [str(r.get("case_id", "")) for r in rows]
+        dupes = [i for i, count in Counter(ids).items() if count > 1]
+        if dupes:
+            return f"{len(dupes)} case(s) with more than one {kind}"
+        missing = set(assigned) - set(ids)
+        extra = set(ids) - set(assigned)
+        if missing or extra:
+            return (
+                f"{kind}s do not match the assigned cases "
+                f"({len(missing)} missing, {len(extra)} unassigned)"
+            )
+    return None
+
+
+def _enforce_coverage(
+    plan: EvalPlan,
+    arm_results: dict[str, ArmResult],
+    scores_by_arm: Mapping[str, list[dict[str, Any]]],
+    outputs_by_arm: Mapping[str, list[dict[str, Any]]],
+) -> dict[str, ArmResult]:
+    """Fail any completed arm that does not score every assigned case exactly once.
+
+    Metrics use the arm's own scores as N, so a dropped or duplicated case would silently
+    change the denominator. Protocol v0.2 counts every assigned case; an arm that cannot
+    show that is failed with a harness reason instead of being measured.
+    """
+    assigned = _assigned_case_ids(plan)
+    checked = dict(arm_results)
+    for name, res in arm_results.items():
+        if res.status != "completed":
+            continue
+        problem = _coverage_problem(
+            assigned, list(scores_by_arm.get(name, [])), list(outputs_by_arm.get(name, []))
+        )
+        if problem is not None:
+            checked[name] = replace(
+                res, status="failed", reason=f"harness:coverage_mismatch: {problem}"
+            )
+    return checked
 
 
 class Pipeline:
@@ -489,12 +651,34 @@ class Pipeline:
             out.append(raw)
         return out
 
+    def _preflight_dataset(
+        self,
+        plan: EvalPlan,
+        split_dir: Path | None,
+        resolve_error: Exception | None,
+    ) -> Path:
+        """Refuse to measure unless the split resolves, validates and is what the workload reads."""
+        if resolve_error is not None or split_dir is None:
+            raise resolve_error or ValueError("dataset unavailable")
+        validation = self.validate_dataset(plan.workload, plan.split)
+        if not validation["ok"]:
+            failed = [c["name"] for c in validation["checks"] if not c["passed"]]
+            msg = f"dataset validation failed: {failed}"
+            raise ValueError(msg)
+        if plan.split == "confirm" and validation["cases"] != plan.max_cases:
+            msg = "confirm split size differs from the frozen case count"
+            raise ValueError(msg)
+        _check_workload_serves_split(plan, split_dir)
+        return split_dir
+
     def validate_dataset(self, workload: str, split: str) -> dict[str, Any]:
         """Validate manifest, file hashes, public case schema, uniqueness, and leakage."""
         split_dir = self._resolve_split_dir(workload, split)
-        checks, manifest = _check_manifest(split_dir, workload, split)
+        wl = registry.load_workload(workload)
+        checks, manifest = _check_manifest(split_dir, workload, split, wl.info().version)
         if manifest is not None:
             checks.append(_check_manifest_hashes(split_dir, manifest.get("files")))
+            checks.append(_check_manifest_covers_split(split_dir, manifest.get("files")))
 
         oracle_path = split_dir / "oracle.jsonl"
         oracle_exists = oracle_path.is_file() and oracle_path.stat().st_size > 0
@@ -791,16 +975,33 @@ class Pipeline:
             "summary": str(summary_path),
         }
 
+        split_dir, dataset_digest, resolve_error = _resolve_dataset(self._resolve_split_dir, plan)
         stored = _check_idempotent_summary(
-            summary_path, run_id=run_id, config_hash=config_hash, authorization=authorization
+            summary_path,
+            run_id=run_id,
+            config_hash=config_hash,
+            dataset_digest=dataset_digest,
+            authorization=authorization,
         )
+        if outputs_path.exists() and not plan_path.is_file():
+            msg = "cannot resume outputs without the original plan.json"
+            raise ValueError(msg)
+        if stored is not None:
+            self._preflight_dataset(plan, split_dir, resolve_error)
+        if dataset_digest is not None:
+            _ensure_plan_file(
+                plan_path,
+                run_id=run_id,
+                config_hash=config_hash,
+                dataset_digest=dataset_digest,
+                plan=plan,
+            )
         if stored is not None:
             return stored
-        _ensure_plan_file(plan_path, run_id=run_id, config_hash=config_hash, plan=plan)
-        prior_by_arm_case = _load_prior_outputs(outputs_path)
+        prior_by_arm_case = _load_prior_outputs(outputs_path, run_id=run_id, plan=plan)
 
         try:
-            split_dir = self._resolve_split_dir(plan.workload, plan.split)
+            split_dir = self._preflight_dataset(plan, split_dir, resolve_error)
             arm_results = self._execute_plan_arms(
                 plan,
                 run_id=run_id,
@@ -823,6 +1024,7 @@ class Pipeline:
                     outputs_by_arm[str(rec["arm"])].append(rec)
                 for score in _read_jsonl(scores_path):
                     scores_by_arm[str(score["arm"])].append(score)
+            arm_results = _enforce_coverage(plan, arm_results, scores_by_arm, outputs_by_arm)
             summary = self._summarize_run(
                 plan,
                 run_id=run_id,
@@ -833,10 +1035,12 @@ class Pipeline:
                 worker_pid=worker_pid,
                 artifacts=artifacts,
             )
+            summary["dataset_manifest_sha256"] = dataset_digest
         except Exception as exc:  # noqa: BLE001 - persist redacted failure summary
             summary = {
                 "run_id": run_id,
                 "config_hash": config_hash,
+                "dataset_manifest_sha256": dataset_digest,
                 "workload": plan.workload,
                 "split": plan.split,
                 "status": "failed",
@@ -853,7 +1057,13 @@ class Pipeline:
         """Produce aggregate failure analysis (``polaris.failures/v1``); dev examples only."""
         run_dir = Path(run_dir)
         summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
-        split = str(summary.get("split", "dev"))
+        split = summary.get("split")
+        if split != "dev":
+            # Hypotheses and examples drawn from held-out errors would steer the next
+            # iteration toward the held-out set. A held-out run reports its aggregate
+            # metrics in summary.json and nothing more; a missing split is not assumed dev.
+            msg = f"failure diagnosis is dev-only; this run's split is {split!r}"
+            raise PermissionError(msg)
         run_id = str(summary.get("run_id", ""))
         outputs_by_arm_case = {
             (str(o["arm"]), str(o["case_id"])): o for o in _read_jsonl(run_dir / "outputs.jsonl")

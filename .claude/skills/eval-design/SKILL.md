@@ -26,8 +26,8 @@ arm tests the pipeline and is never a baseline or a model result.
 - `dev`: visible, used for prompts, thresholds and debugging.
 - `confirm`: sealed, scored once after the freeze, never used for tuning.
 
-State where each split lives and what keeps them apart. Cases from one template family
-belong to one split. If the confirm pool is unavailable, design a dev run and say it
+State where each split lives and what keeps them apart. Keep cases disjoint and disclose shared templates. Payables uses the same ten
+families across splits, so it cannot test unseen families. If the confirm pool is unavailable, design a dev run and say it
 cannot support an adoption decision. Never relabel dev data as confirm.
 
 ### 3. Metrics with denominators
@@ -45,7 +45,10 @@ zero rate.
 
 Pick one primary metric, a minimum lift over the reference arm, a cap on the unsafe
 upper bound and a cap on schema failures. Take the numbers from the brief. The rule is
-applied by code, not by you.
+applied by code. Only higher-is-better primary metrics are supported.
+Use all assignments as the denominator for schema failures (model class only)
+and noncompletion (all failure classes). Either arm exceeding the schema cap
+for noncompletion prevents adoption. A mock candidate can never earn ADOPT.
 
 ### 5. Size it honestly
 
@@ -54,7 +57,9 @@ Compare the zero-event bound for your case count with the unsafe cap, using the 
 [reference.md](reference.md). If the bound is above the cap, no result can pass, so
 set `underpowered` to `true`. Also set it to `true` when the run would probably miss
 the lift you care about. In `reasoning`, show the numbers and name the inputs that are
-guesses. An underpowered dev run is fine if it is labeled.
+guesses. Check the best possible lift interval too. Payables v0.2 can improve only
+one family over rules. Even perfect routing cannot pass its two-point lift gate.
+The illustrative sizing examples use hypothetical families and case counts.
 
 ### 6. Freeze conditions
 

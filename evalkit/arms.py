@@ -351,19 +351,29 @@ def _run_mock_arm(
     )
 
 
-def _settled_case_ids(ledger: SpendLedger, arm_name: str) -> set[str]:
-    """Return case IDs that already have a settled reservation for ``arm_name``."""
-    settled: set[str] = set()
+# ClaudeBackend (polaris_runner, unchanged for F4/F5) reserves each sync call with
+# custom_id "sync"; evalkit's managed wrapper uses the arm name. A plan holds at most one
+# claude arm, so within one run's ledger the "sync" rows belong to that arm.
+CLAUDE_BACKEND_LEDGER_TAG = "sync"
+
+
+def _ledger_tag(arm: ArmSpec, transport: object) -> str:
+    return CLAUDE_BACKEND_LEDGER_TAG if _is_claude_backend(transport) else arm.name
+
+
+def _settled_costs(ledger: SpendLedger, arm_name: str) -> dict[str, int]:
+    """Recover actual spend for synchronous single-case calls in this run's ledger."""
+    settled: dict[str, int] = {}
     for row in ledger.reservations():
         if row.state == "settled":
             for custom_id, case_id in ledger.requests(row.reservation_id):
                 if custom_id == arm_name:
-                    settled.add(case_id)
+                    settled[case_id] = settled.get(case_id, 0) + (row.actual_picousd or 0)
     return settled
 
 
 def _ambiguous_case_ids(ledger: SpendLedger, arm_name: str) -> set[str]:
-    """Return case IDs with unresolved held reservations for ``arm_name``."""
+    """Return case IDs with unresolved held reservations tagged ``arm_name``."""
     held: set[str] = set()
     for row in ledger.unresolved():
         for custom_id, case_id in ledger.requests(row.reservation_id):
@@ -450,7 +460,8 @@ def _run_managed_claude_case(
         return make_envelope(checked.case_id, failure="harness:budget_exceeded")
     try:
         env = transport.run_case(case)
-    except Exception as exc:
+    except BaseException as exc:
+        # Includes KeyboardInterrupt: the request may have been sent, so hold the reserve.
         ledger.mark_ambiguous(reservation_id, f"unexpected:{type(exc).__name__}")
         raise
     failure = env.get("failure") or ""
@@ -500,8 +511,9 @@ def _run_live_cases(
     existing: Mapping[str, Envelope],
     on_envelope: Callable[[Mapping[str, Any], Envelope], None] | None,
 ) -> ArmResult:
-    settled = _settled_case_ids(ledger, arm.name) if ledger is not None else set()
-    ambiguous = _ambiguous_case_ids(ledger, arm.name) if ledger is not None else set()
+    tag = _ledger_tag(arm, transport)
+    settled = _settled_costs(ledger, tag) if ledger is not None else {}
+    ambiguous = _ambiguous_case_ids(ledger, tag) if ledger is not None else set()
     manage_ledger = ledger is not None and not _is_claude_backend(transport)
 
     envelopes: list[Envelope] = []
@@ -515,7 +527,18 @@ def _run_live_cases(
             total_pico += _envelope_cost_picousd(env)
             continue
         if case_id in settled:
-            # Already settled in the ledger without a checkpoint; do not re-send.
+            # Already settled in the ledger without a checkpoint. Do not re-send (that
+            # would bill twice), but do not drop the case either: it stays in N as a
+            # harness failure so the arm still has one score per assigned case.
+            env = make_envelope(
+                case_id,
+                failure="harness:settled_without_checkpoint",
+                usage={"cost_picousd": settled[case_id]},
+            )
+            total_pico += settled[case_id]
+            envelopes.append(env)
+            if on_envelope is not None:
+                on_envelope(case, env)
             continue
         if case_id in ambiguous:
             env = make_envelope(case_id, failure="infra:unresolved_reservation")

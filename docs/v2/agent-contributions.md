@@ -19,16 +19,19 @@ record, and the commits are left unamended so that history is not rewritten.
 | P1-B | Mock-tool support-agent eval with state oracle | Claude Opus 5.6, Devin | branch commit: Claude Opus 5.5 in Claude Code; merge commit: Opus 5.6 in Devin | orchestrator |
 | B | Advisor: state machine, tools, policy, store, scripted and SDK drivers, CLI | Claude Opus 5.6, Devin | branch commit: Claude Opus 5.5 in Claude Code; merge commit: Opus 5.6 in Devin | orchestrator |
 | Integration | Merge conflicts, unsafe-bound reconciliation, plan hardening, `polaris` CLI and demo, CI, Advisor-on-real-pipeline test, these docs | Claude Opus 5.5, Claude Code (orchestrator) | same | n/a |
-| Review: eval correctness | Metrics, decision rule, bootstrap, oracle and workload | Claude Fable 5.2, Devin | n/a (read-only) | orchestrator verifies findings |
-| Review: security and threat | Oracle isolation, freeze, spend, SDK lockdown, untrusted text | GPT-6.3 Astra, Codex: **failed on a usage limit, no report**. Relaunched on Claude Opus 5.6, Claude Code | n/a (read-only) | orchestrator verifies findings |
+| Review: eval correctness | Metrics, decision rule, bootstrap, oracle and workload | GPT-6.3 Astra, Codex after Fable quota limits | n/a (read-only) | integration delegate |
+| Review: security and threat | Oracle isolation, freeze, spend, SDK lockdown, untrusted text | Claude Opus, report self-identifies as 5.5 after an Astra quota failure | n/a (read-only) | integration delegate |
 | Simulated personas, critique and case study | Technical lead, security, business owner, critic; claims audit | GPT-6.3 Astra, Codex (`codex_2`, reasoning effort high), after a Claude Fable 5.2 attempt failed for lack of usage credits | `docs/v2/personas-and-case-study.md` (header and status table by the orchestrator) | orchestrator verified 5 findings; all confirmed; 4 fixed, 1 kept as a stated limit |
 
 ## Notes on independence
 
-- Each reviewer used a model family different from the authors of the code it checked
-  most closely. The eval review (Fable 5.2) covers code by Gemini Helium (D) and Astra (A).
-- The security relaunch on Opus 5.6 is **not** independent of B, C or P1-B, which Opus 5.6
-  also wrote. That review is weaker evidence for the Advisor than for D's pipeline.
+- Astra reviewed the pipeline by Gemini Helium and the payables work by Astra.
+  The payables review shares its author model.
+- The security review shares the Opus family with the Advisor. The launch record
+  names 5.6 and the report names 5.5. The exact version is unresolved.
+- The integration delegate (GPT-6.3 Astra in Codex) completed the existing
+  in-progress review fixes, aligned the contracts, ran offline checks and prepared
+  the freeze and evidence. See [review dispositions](review-dispositions.md).
 - No review is human review. Synthetic oracles and multi-agent checks are not human
   validation.
 

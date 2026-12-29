@@ -59,7 +59,7 @@ mocked transport, used only to test the pipeline, never reported as a model resu
 ### Workload (`evalkit/workload.py`)
 Candidate side `Workload`: `info()`, `cases(split)`, `engagement_spec()`,
 `baseline(case)`, `decide(case, response)`. Grader side `Scorer.score(case, output,
-oracle) -> CaseScore`. Only the grader worker process opens oracle files.
+oracle) -> CaseScore`. Only the grader worker parses oracle labels. Validation hashes file bytes.
 
 ### Output record (one line per arm x case in `outputs.jsonl`)
 ```json

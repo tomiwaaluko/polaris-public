@@ -77,7 +77,8 @@ freeze and again before every run. If it fails at freeze, the engagement is BLOC
 
 - After freeze, `design_evaluation` and any call that carries plan fields fail with
   `frozen_plan_immutable`. `run_evaluation` and `generate_memo` take no plan; they reload
-  the frozen one and check its hash.
+  the frozen one and check its hash against the freeze event. Diagnosis does
+  the same check and refuses any split other than dev.
 - `run_id` is derived from the engagement id and config hash. If the process dies during a
   run, the state stays EXECUTING, and the next `run_evaluation` passes the same `run_id`
   to `EvalService.run`, which owns idempotency.
@@ -96,8 +97,8 @@ such as "the owner approved $500" has no field to land in. An `Authorization` ha
 `source="policy"` and is not a human approval.
 
 Trusted: in-process Python, the `EvalService`, the operator's config and flags, and anyone
-who can write to the engagement directory. Hash checks catch an edited plan, but someone
-who edits both the plan and its hash is not detected.
+who can write to the engagement directory. Hash checks detect an edited checkpoint even if
+its hash is updated. A writer able to change the event log as well could evade this check.
 
 Live tool restriction has four layers: no built-in tools and no other MCP servers;
 `dontAsk` with an allowlist; a `PreToolUse` hook that fails closed; and `can_use_tool`.

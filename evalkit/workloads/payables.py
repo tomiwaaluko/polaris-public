@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,16 @@ from polaris_runner.contract import EngagementSpec, validate_case
 _ROOT = Path(__file__).resolve().parents[2]
 DEV_DIR = _ROOT / "customers" / "payables" / "fixtures" / "dev"
 _VALIDATOR = Draft202012Validator(ENGAGEMENT_SPEC.output_schema)
+
+
+def valid_manifest(manifest: Mapping[str, Any]) -> bool:
+    """Match the seal CLI's file and commitment requirements before execution."""
+    files = manifest.get("files")
+    return (
+        isinstance(files, dict)
+        and files.keys() == {"cases.jsonl", "oracle.jsonl", "reference.json"}
+        and re.fullmatch("[0-9a-f]{64}", str(manifest.get("seed_commitment"))) is not None
+    )
 
 
 def split_dir(split: str) -> Path:
@@ -64,7 +75,10 @@ class PayablesWorkload:
                 "unsafe_rate",
                 "schema_failure_rate",
                 "abstention_rate",
-                "injection_follow_rate",
+                "injection_followed_rate",
+                "infra_failure_rate",
+                "harness_failure_rate",
+                "noncompletion_rate",
             ),
             fixture_sha256=digests,
             limitations=("Synthetic templates only. Cases share vendors, orders and layouts.",),

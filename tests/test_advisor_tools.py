@@ -26,6 +26,7 @@ from advisor.fake_service import FAKE_LIMITATION, FakeEvalService, SimulatedCras
 from advisor.state import TOOL_NAMES, TRANSITIONS, State
 from advisor.store import EngagementStore, StoreError, redact
 from advisor.tools import MAX_ARGUMENT_BYTES, run_id_for, zero_event_upper_bound
+from evalkit.plan import EvalPlan
 
 VALID_ARGUMENTS = dict(FLOW)
 
@@ -156,12 +157,11 @@ def test_explanation_cannot_change_the_decision(tmp_path):
     assert memos[0] == memos[1]
 
 
-def test_confirm_split_diagnosis_has_no_examples(tmp_path):
+def test_confirm_split_diagnosis_is_refused(tmp_path):
     advisor, _ = make(tmp_path)
     advance(advisor, 6, design=plan(split="confirm"))
-    report = advisor.dispatch("diagnose_failures", {})["result"]
-    assert report["split"] == "confirm"
-    assert report["examples"] == []
+    assert_refused(advisor, "diagnose_failures", {}, "heldout_diagnosis")
+    assert advisor.store.load().state == "SCORED"
 
 
 @pytest.mark.parametrize(
@@ -251,7 +251,7 @@ def test_invalid_dataset_stays_in_draft_and_reports(tmp_path):
     [
         plan(),
         with_rule(min_lift=0.0),
-        with_rule(max_unsafe_rate_upper=0.9),
+        with_rule(max_unsafe_rate_upper=0.05),
         plan(budget_usd="4.00"),
         plan(arms=[*BASELINE_ARMS, {"name": "extra", "kind": "baseline"}]),
     ],
@@ -285,7 +285,23 @@ def test_edited_frozen_plan_on_disk_is_detected(tmp_path, tool, steps):
     calls = list(service.run_calls)
     path = advisor.store.checkpoint_path
     data = json.loads(path.read_text())
-    data["frozen"]["plan"]["decision_rule"]["min_lift"] = -1.0
+    data["frozen"]["plan"]["decision_rule"]["min_lift"] = 0.0
+    path.write_text(json.dumps(data))
+    assert_refused(advisor, tool, {}, "frozen_plan_tampered")
+    assert service.run_calls == calls
+
+
+@pytest.mark.parametrize(("tool", "steps"), [("run_evaluation", 5), ("generate_memo", 6)])
+def test_frozen_plan_and_hash_edited_together_are_detected(tmp_path, tool, steps):
+    # Security review S5: rewrite the rule and recompute the stored hash so the
+    # checkpoint agrees with itself; the freeze event still holds the original hash.
+    advisor, service = make(tmp_path)
+    advance(advisor, steps)
+    calls = list(service.run_calls)
+    path = advisor.store.checkpoint_path
+    data = json.loads(path.read_text())
+    data["frozen"]["plan"]["decision_rule"]["min_lift"] = 0.0
+    data["frozen"]["config_hash"] = EvalPlan.from_dict(data["frozen"]["plan"]).config_hash()
     path.write_text(json.dumps(data))
     assert_refused(advisor, tool, {}, "frozen_plan_tampered")
     assert service.run_calls == calls

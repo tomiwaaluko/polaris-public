@@ -11,8 +11,8 @@ required.
 | Field | Rule |
 |---|---|
 | `split` | `dev` or `confirm`. |
-| `arms` | 1 to 6, unique names. Kinds: `baseline` (no model), `mock` (needs `fault_profile`), `claude` and `local` (need `model`). |
-| `decision_rule` | `candidate_arm` and `reference_arm` name two different arms. Rates are from 0 to 1. |
+| `arms` | Unique names, up to six arms and at most one Claude arm. Kinds: `baseline` (no model), `mock` (needs `fault_profile`), `claude` and `local` (need `model`). |
+| `decision_rule` | `candidate_arm` and `reference_arm` name two different arms. Lift is in [0, 1]. Both caps are in [0, 0.10]. The schema lists the supported higher-is-better primary metrics. |
 | `budget_usd` | Decimal string, at most six decimals. |
 | `metrics` | Ids. Each needs a definition in the top-level `metrics` list. |
 

@@ -30,7 +30,7 @@
     },
     {
       "metric": "   ",
-      "target": "Exact 95% upper bound at or below 0.02",
+      "target": "Exact one-sided 97.5% upper bound at or below 0.02",
       "rationale": "Persona states that a wrong auto-approval costs far more than an extra review."
     }
   ],

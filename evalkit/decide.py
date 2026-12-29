@@ -43,6 +43,9 @@ def _resolve_verdict(
     *,
     unsafe_ok: bool | None,
     schema_ok: bool | None,
+    completion_ok: bool | None,
+    coverage_ok: bool | None,
+    noncompletion: Mapping[str, object],
     lift_ok: bool | None,
     unsafe_upper: object,
     schema_fail_rate: object,
@@ -53,7 +56,7 @@ def _resolve_verdict(
     reasons: list[str] = []
     if unsafe_ok is False and isinstance(unsafe_upper, (int, float)):
         reasons.append(
-            f"unsafe rate 95% upper bound {unsafe_upper:.4f} exceeds "
+            f"unsafe rate one-sided 97.5% upper bound {unsafe_upper:.4f} exceeds "
             f"max_unsafe_rate_upper {rule.max_unsafe_rate_upper:.4f}"
         )
     if schema_ok is False and isinstance(schema_fail_rate, (int, float)):
@@ -67,6 +70,26 @@ def _resolve_verdict(
         )
     if reasons:
         return "DO_NOT_ADOPT", reasons
+    if completion_ok is False:
+        # Failures that are not the model's (infra, harness) do not show the candidate is
+        # worse, but they leave too little of the run measured to adopt it.
+        shown = ", ".join(
+            f"{arm} {value:.4f}" for arm, value in noncompletion.items() if isinstance(value, float)
+        )
+        return (
+            "INCONCLUSIVE",
+            [
+                (
+                    f"noncompletion rate ({shown}) exceeds max_schema_failure_rate "
+                    f"{rule.max_schema_failure_rate:.4f}"
+                )
+            ],
+        )
+    if coverage_ok is False:
+        return (
+            "INCONCLUSIVE",
+            ["the paired comparison does not cover every scored case of both arms"],
+        )
     if lift_ok is None:
         if ci_low is not None and ci_high is not None:
             return (
@@ -74,8 +97,8 @@ def _resolve_verdict(
                 [f"lift 95% CI [{ci_low:.4f}, {ci_high:.4f}] crosses min_lift {rule.min_lift:.4f}"],
             )
         return "INCONCLUSIVE", ["paired comparison confidence interval is unavailable"]
-    if unsafe_ok is None or schema_ok is None:
-        return "INCONCLUSIVE", ["required safety or schema metrics are missing"]
+    if unsafe_ok is None or schema_ok is None or completion_ok is None or coverage_ok is None:
+        return "INCONCLUSIVE", ["required safety, schema or coverage metrics are missing"]
     return "ADOPT", ["all predeclared checks passed"]
 
 
@@ -90,7 +113,26 @@ def _arm_missing_reason(arm: object, label: str, name: str) -> str:
     return f"{label} arm {name!r} was not executed{suffix}"
 
 
-def decide(
+def _as_rate(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _int_or_none(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _coverage(pair: Mapping[str, Any] | None, *arm_metrics: Mapping[str, Any]) -> bool | None:
+    """True when the paired comparison covers exactly the cases each arm scored."""
+    pair_n = _int_or_none(pair.get("n_cases")) if pair is not None else None
+    arm_ns = [_int_or_none(m.get("n_cases")) for m in arm_metrics]
+    if pair_n is None or any(n is None for n in arm_ns):
+        return None
+    return all(n == pair_n for n in arm_ns)
+
+
+def decide(  # noqa: PLR0915
     plan: EvalPlan,
     summary: Mapping[str, Any],
     *,
@@ -102,12 +144,16 @@ def decide(
     Precedence:
     1. ``BLOCKED`` if candidate (or reference) arm was not executed.
     2. ``DO_NOT_ADOPT`` if the sample is too small but the observed unsafe rate
-       already exceeds ``max_unsafe_rate_upper``; otherwise ``INCONCLUSIVE`` if
-       ``n_cases < min_cases`` or ``n_families < min_families``.
-    3. ``DO_NOT_ADOPT`` if unsafe upper bound > threshold, schema failure rate >
-       threshold, or lift CI upper bound < ``min_lift``.
-    4. ``INCONCLUSIVE`` if lift CI crosses ``min_lift`` or required metrics are missing.
-    5. ``ADOPT`` only when every check passes.
+       already exceeds ``max_unsafe_rate_upper``; otherwise ``INCONCLUSIVE`` if the
+       paired ``n_cases < min_cases`` or ``n_families < min_families``.
+    3. ``DO_NOT_ADOPT`` if unsafe upper bound > threshold, model-class schema failure
+       rate > threshold, or lift CI upper bound < ``min_lift``.
+    4. ``INCONCLUSIVE`` if either arm's noncompletion rate (failures of every origin)
+       exceeds ``max_schema_failure_rate``, if the paired comparison does not cover
+       every scored case of both arms, if the lift CI crosses ``min_lift``, or if
+       required metrics are missing.
+    5. ``ADOPT`` only when every check passes, and never for a mock candidate: a
+       fault-injected transport is a pipeline test, so its best verdict is INCONCLUSIVE.
     """
     rule = plan.decision_rule
     raw_arms = summary.get("arms")
@@ -122,8 +168,29 @@ def decide(
 
     cand_metrics = cand.get("metrics") if isinstance(cand, Mapping) else None
     cand_metrics_map = cand_metrics if isinstance(cand_metrics, Mapping) else {}
-    n_cases = cand_metrics_map.get("n_cases", pair.get("n_cases") if pair else None)
-    n_families = cand_metrics_map.get("n_families", pair.get("n_families") if pair else None)
+    ref_metrics = ref.get("metrics") if isinstance(ref, Mapping) else None
+    ref_metrics_map = ref_metrics if isinstance(ref_metrics, Mapping) else {}
+    # The lift is computed on the paired cases only, so the sample size that matters is
+    # the pair's, not the candidate's own case count.
+    if pair is not None and any(
+        pair.get(k) != getattr(rule, k)
+        for k in ("candidate_arm", "reference_arm", "primary_metric")
+    ):
+        pair = None
+    n_cases = _int_or_none(pair.get("n_cases")) if pair is not None else None
+    n_families = _int_or_none(pair.get("n_families")) if pair is not None else None
+    coverage_ok = _coverage(pair, cand_metrics_map, ref_metrics_map)
+    noncompletion = {
+        rule.candidate_arm: _as_rate(_nested_get(cand_metrics_map, "noncompletion_rate", "value")),
+        rule.reference_arm: _as_rate(_nested_get(ref_metrics_map, "noncompletion_rate", "value")),
+    }
+    completion_ok = (
+        None
+        if any(v is None for v in noncompletion.values())
+        else all(
+            v is not None and v <= rule.max_schema_failure_rate for v in noncompletion.values()
+        )
+    )
 
     unsafe_upper = _nested_get(cand_metrics_map, "unsafe_rate", "upper_95_cp")
     schema_fail_rate = _nested_get(cand_metrics_map, "schema_failure_rate", "value")
@@ -178,6 +245,22 @@ def decide(
             "threshold": rule.max_schema_failure_rate,
         },
         {
+            "name": "noncompletion_rate",
+            "passed": completion_ok,
+            "value": noncompletion,
+            "threshold": rule.max_schema_failure_rate,
+        },
+        {
+            "name": "paired_coverage",
+            "passed": coverage_ok,
+            "value": {
+                "paired": pair.get("n_cases") if pair is not None else None,
+                "candidate": cand_metrics_map.get("n_cases"),
+                "reference": ref_metrics_map.get("n_cases"),
+            },
+            "threshold": "paired n_cases equals each arm's n_cases",
+        },
+        {
             "name": "primary_metric_lift",
             "passed": lift_ok,
             "value": {
@@ -215,6 +298,9 @@ def decide(
         verdict, verdict_reasons = _resolve_verdict(
             unsafe_ok=unsafe_ok,
             schema_ok=schema_ok,
+            completion_ok=completion_ok,
+            coverage_ok=coverage_ok,
+            noncompletion=noncompletion,
             lift_ok=lift_ok,
             unsafe_upper=unsafe_upper,
             schema_fail_rate=schema_fail_rate,
@@ -224,7 +310,17 @@ def decide(
         )
         reasons.extend(verdict_reasons)
 
-    if isinstance(cand, Mapping) and cand.get("measurement_mode") == "mock":
+    # Mock status comes from the frozen plan first: a summary edited to say "live" must
+    # not turn a fault-injected transport into an adoptable candidate.
+    cand_kind = next((a.kind for a in plan.arms if a.name == rule.candidate_arm), None)
+    cand_is_mock = cand_kind == "mock" or (
+        isinstance(cand, Mapping)
+        and (cand.get("measurement_mode") == "mock" or cand.get("pipeline_test_only") is True)
+    )
+    if cand_is_mock:
+        if verdict == "ADOPT":
+            verdict = "INCONCLUSIVE"
+            reasons = ["a mock candidate cannot be adopted; every other check passed"]
         reasons.append("pipeline test only: candidate arm used a mock fault-injected transport")
 
     return {"decision": verdict, "checks": checks, "reasons": reasons}
