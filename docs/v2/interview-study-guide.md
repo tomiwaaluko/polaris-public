@@ -209,4 +209,5 @@ uv run --locked python -m grader.cli verify-decoys      # v0.1 grader, 60/60
 | 0.0596 / 0.0153 | zero-event CP bound at N=60 / N=240 | verified-offline (formula) |
 | 183 | minimum N for a 0.02 cap at 0 events | verified-offline (formula) |
 | 40/40, 9/40, 0/40 | support-agent scripted policies | verified-offline |
-| 1858 | tests passing at `a44aa8f` | verified-offline |
+| 216/240 rules, 134/240 mock | [sealed pipeline test](execution-report.md) | verified-offline |
+| 1,942 | tests passing with the agent group for the freeze | verified-offline |

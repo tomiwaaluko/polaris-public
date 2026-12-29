@@ -11,13 +11,13 @@ git clone --branch v2/integration <repo-url> polaris && cd polaris
 uv sync --locked --group agent      # Python 3.12; the agent group adds claude-agent-sdk 0.2.193
 ```
 
-## 1. One command (about 20–40 s)
+## 1. One command
 
 ```bash
 uv run --locked python -m polaris demo --offline --out .polaris/demo
 ```
 
-Expected output (measured on 2026-12-27):
+Expected output from the clean local clone on 2026-12-29
 
 ```
 PASS  skills         3 skills lint clean and their examples validate

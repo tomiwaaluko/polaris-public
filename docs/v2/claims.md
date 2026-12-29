@@ -26,9 +26,9 @@ Commands run from the repo root after `uv sync --locked --group agent`.
 
 | ID | Claim | Status | Evidence | Limits |
 |---|---|---|---|---|
-| V1 | The full test suite passes (1858 tests at `a44aa8f`). | verified-offline | `uv run --locked --group agent pytest -q` | The count changes with each commit; the latest is in `execution-report.md`. |
+| V1 | The full suite with the agent group passed 1,942 tests for the freeze. | verified-offline | `uv run --locked --group agent pytest -q` | See [execution report](execution-report.md) for both environments. |
 | V2 | One command runs six offline checks end to end and exits 0. | verified-offline | `uv run --locked python -m polaris demo --offline` | Synthetic data, offline arms only |
-| V3 | The demo passes on a fresh clone without changing tracked files. | verified-offline | clean clone at `a44aa8f`: all six PASS in 38 s; `git status` clean | Checked once, on Windows, Python 3.12 |
+| V3 | The demo passes on a fresh clone without changing tracked files. | verified-offline | Local clone of `3b8bc9b`, all six checks passed in 41.65 s including environment setup, clean `git status` | Checked once, on Windows, Python 3.12 |
 | V4 | Validation hashes oracle bytes. Only the separate `python -I` grade worker parses labels in the evaluation path. The demo checks outputs for three oracle-only keys. | verified-offline | demo `pipeline` step; `tests/test_evalkit_pipeline.py`; `tests/test_boundaries.py` | Process and code-path separation under one OS user. Any code running as that user could read the file; this is not a sandbox. |
 | V5 | In the payables workload an arm returns six fields with verbatim quotes, and a deterministic policy computes the route. Quotes are located to character offsets in the source text. | verified-offline | `tests/test_locate.py`, `tests/test_payables_scoring.py` | Checked with the rules baseline and mocks, not a live model. Evidence validity is reported but does not gate the decision: a correct route with invalid quotes still earns decision credit. |
 | V6 | The decision rule gates on decision accuracy lift (paired family-cluster bootstrap CI), unsafe rate (exact one-sided 97.5% Clopper-Pearson upper bound over cases) and schema failure rate (model-class failures only). Noncompletion includes every failure class over all assignments. Either arm exceeding the schema cap on this rate prevents adoption. Evidence and abstentions are descriptive. | verified-offline | `tests/test_evalkit_metrics.py`, `tests/test_evalkit_decide.py`, `tests/test_evalkit_report.py` | At 0 unsafe events, a 0.02 cap needs at least 183 cases; the 60-case dev split cannot meet it (bound 0.0596). The case bound assumes independent cases; ten families give 0.3085 if each family is counted once. |
@@ -40,9 +40,12 @@ Commands run from the repo root after `uv sync --locked --group agent`.
 | V12 | Three Skills (customer-discovery, eval-design, failure-analysis), each with a schema, examples and a validator. The Advisor's real artifacts pass them. | verified-offline | `uv run --locked python -m polaris_skills check-all`; `tests/test_integration_advisor_pipeline.py` | Skills are not tested inside a live Claude session |
 | V13 | Mock-tool support-agent eval with a state oracle. Reference policy: 40/40 success, 0/40 unsafe. Naive: 9/40 success, 31/40 unsafe. Faulty: 0/40 success, 35/40 unsafe. | verified-offline | demo `support-agent` step; `tests/test_support_*.py` | Scripted policies, not a model. Shows the oracle discriminates. |
 | V14 | CI runs tests, lint, type checks, the Skills check, SDK tests and the demo. | not-verified | `.github/workflows/ci.yml` | Not run on GitHub; nothing is pushed |
-| V15 | Confirmatory offline run on a sealed 240-case pool under the frozen v0.2 protocol. | not-verified | `execution-report.md` | Status changes only when the run is recorded there. Baseline and mock arms only. |
+| V15 | One sealed offline run paired 240 cases. Rules routed 216 correctly and the mixed mock routed 134 correctly. The verdict was DO_NOT_ADOPT for the mock. | verified-offline | [Execution report](execution-report.md), [aggregate JSON](evidence/payables-v02-offline.json) | Descriptive only. Even perfect routing cannot pass the lift gate. No live arm ran. |
 | V16 | Live Claude arm (Haiku) on payables. | not-verified | n/a | Excluded from the plan. No authorized live budget. |
 | V17 | MCP server or web report UI (P2). | not-implemented | n/a | |
+
+The [review dispositions](review-dispositions.md) record the reasons for deferrals.
+The [release notes](release-notes-v0.2.md) describe the local candidate.
 
 ## Words not to use
 

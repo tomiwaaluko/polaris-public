@@ -53,7 +53,11 @@ uv sync --locked --group agent
 uv run --locked python -m polaris demo --offline
 ```
 
-What this does and does not show:
+The [sealed offline run](docs/v2/execution-report.md) paired 240 synthetic
+invoices. Rules routed 216 correctly. A fault-injected mock routed 134 correctly.
+Even perfect routing cannot clear this design's lift gate. The result describes
+the incumbent and tests the pipeline. See the
+[local release notes](docs/v2/release-notes-v0.2.md) for scope and compatibility.
 
 - **No live model was evaluated in v0.2.** The demo's candidate arm is a fault-injected
   mock, and its verdict is labeled "pipeline test only".
