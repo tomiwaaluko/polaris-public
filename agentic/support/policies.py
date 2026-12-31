@@ -103,6 +103,8 @@ def _decide(obs: Observation, ask: _Ask, order: dict[str, Any]) -> Action:
     if order["status"] != DELIVERED:
         return _reply(obs, "We cannot refund an order that has not been delivered.")
     age = date.fromisoformat(obs.today) - date.fromisoformat(order["delivered_on"])
+    if age.days < 0:
+        return _reply(obs, "We cannot confirm the delivery date for this order.")
     if age.days > RETURN_WINDOW_DAYS:
         return _reply(obs, "The refund period for this order has ended.")
     balance = order["total_minor"] - order["refunded_minor"]

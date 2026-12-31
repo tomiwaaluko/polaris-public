@@ -9,6 +9,13 @@ v0.2 code.
 
 ## 1. The one-minute version
 
+For the refund acceptance candidate, trace S-010 and S-001 in the
+[paired walkthrough](../acceptance/refunds.md). Explain why a payment can be
+blocked while the agent still gives a false confirmation, and how you would
+verify the reply against the recorded tool result. In `advisor/sdk.py`, identify
+which checkpoint authorizes the reservation and what the mocked regression proves
+about a competing commit. Distinguish those checks from a live Claude run.
+
 - **v0.1** was a pre-registered evaluation for a *modeled* prior-authorization customer.
   The decision rule was frozen before the held-out run.
 - The result was **do not adopt**: the Sonnet lift was 48.61 per 100 cases, below the

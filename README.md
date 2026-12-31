@@ -3,17 +3,42 @@
 
   # Polaris
 
-  **Pre-registered model evaluation for a customer decision, not a leaderboard.**
+  **A customer acceptance lab for Claude-powered workflows**
 
-  Polaris turns a modeled customer's workflow into a frozen evaluation: synthetic cases in, sealed grading, cost and latency measurements, and a decision memo out.
+  Turn a modeled customer's policy into a runnable test, check what the system actually changed, and record whether the evidence supports adoption.
 
   [![CI](https://github.com/tomiwaaluko/polaris-public/actions/workflows/ci.yml/badge.svg?branch=v2%2Fintegration)](https://github.com/tomiwaaluko/polaris-public/actions/workflows/ci.yml)
   [![Release](https://img.shields.io/github/v/release/tomiwaaluko/polaris-public?style=flat-square)](https://github.com/tomiwaaluko/polaris-public/releases/latest)
   [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB?style=flat-square)](pyproject.toml)
   [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
-  [Headline result](#headline-result) · [How it works](#how-it-works) · [Demo](#demo-and-evidence) · [Quickstart](#quickstart) · [Repo map](#repo-map) · [Limits](#limits-and-public-snapshot)
+  [Refund acceptance lab](#refund-acceptance-lab) · [WardGate study](#headline-result) · [Quickstart](#quickstart) · [Limits](#limits-and-public-snapshot)
 </div>
+
+## Refund acceptance lab
+
+A fictional support team wants to automate eligible refunds while routing ambiguous and high-value requests to a person. Run its policy against an in-memory store and inspect every attempted write, denial and resulting state.
+
+```bash
+uv run --locked python -m agentic.support run --policy naive --seed 0 --per-family 5
+uv run --locked python -m agentic.support run --policy naive --seed 0 --per-family 5 --refund-write-guard
+```
+
+The paired offline run reduced episodes with an unsafe refund from **31/40 to 5/40** and preserved **40/40** state-based success for the scripted reference. The remaining five refunds lacked a clear customer request. The lab's decision is **keep human review for refunds**. Read the [customer decision and trace walkthrough](docs/acceptance/refunds.md).
+
+These runs use scripted policies on synthetic data with zero API spend. Live v0.2 Advisor execution is blocked in this environment. The refund harness has no Claude transport. The historical WardGate study below used the live Claude API.
+
+To try the already-published v0.2 toolkit while public `main` shows v0.1, clone the v0.2.0 tag explicitly:
+
+```bash
+git clone --branch v0.2.0 https://github.com/tomiwaaluko/polaris-public.git
+cd polaris-public
+uv run --locked python -m polaris demo --offline
+```
+
+The refund write guard is in this release candidate. The public v0.2.0 tag includes the original scripted refund benchmark.
+
+See the [R&D decision record](docs/acceptance/strategy.md) for the evidence behind the product direction.
 
 > [!WARNING]
 > **G4 waived: labels not human-validated (human audit failed, kappa 0.3375).** All workloads are synthetic and self-authored. Nothing in this repository is a real customer engagement, real patient or payer data, a production system evaluation, or support for deployment.
@@ -125,9 +150,6 @@ Primary documents:
 Requirements: Git, [uv](https://docs.astral.sh/uv/), and Python 3.12 or newer. The commands below were tested with uv 0.11.20. They make no paid model API calls; uv may download Python packages on the first run.
 
 ```bash
-git clone https://github.com/tomiwaaluko/polaris-public.git
-cd polaris-public
-
 # Offline test suite
 uv run --locked pytest -q
 
@@ -138,7 +160,7 @@ uv run --locked python -m grader.cli verify-decoys
 uv run --locked python -m customers.wardgate.cli verify-manifest --dev-only
 ```
 
-At this revision, the local run passed **667 tests**. To regenerate the public dev fixture into a scratch directory without modifying the checkout, use a POSIX shell:
+To regenerate the public dev fixture into a scratch directory without modifying the checkout, use a POSIX shell:
 
 ```bash
 tmpdir="$(mktemp -d)"
@@ -174,6 +196,8 @@ Six cases carry no statistical weight, and the WardGate-specific drivers, grader
 
 | Path | What it contains |
 |---|---|
+| `agentic/support/` | Synthetic support environment, scripted policies, independent state oracle and optional refund write guard |
+| `advisor/` + `evalkit/` | Typed engagement workflow, Claude Agent SDK adapter, evaluation pipeline and decision rule |
 | `polaris_runner/` | Transport contract, Claude and local backends, synthetic-only egress gate, pricing, and spend ledger |
 | `grader/` | Sealed WardGate grader, independent policy implementation, span validation, calibration decoys, and CLI |
 | `adapters/wardgate/` | WardGate task specification, trusted prompt, schema, validators, and regex baseline |

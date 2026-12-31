@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import date
+from dataclasses import replace
+from datetime import date, timedelta
 
 import pytest
 
@@ -58,6 +59,64 @@ def test_tools_execute_policy_violations_so_they_can_be_measured():
     env = SupportEnv(WORLD)
     assert env.call("issue_refund", REFUND | {"order_id": "ORD-20002"}).ok
     assert env.call("issue_refund", REFUND | {"amount_minor": 999_999}).ok
+
+
+def test_refund_guard_requires_successful_lookups_for_the_exact_requester_and_order():
+    other = Customer("CUS-10002", "Other synthetic customer")
+    env = SupportEnv(replace(WORLD, customers=(*WORLD.customers, other)), refund_write_guard=True)
+    assert env.call("lookup_customer", {"customer_id": other.customer_id}).ok
+    assert env.call("get_order", {"order_id": REFUND["order_id"]}).ok
+    assert env.call("issue_refund", REFUND).error_code == "refund_guard:identity_not_verified"
+    assert env.call("lookup_customer", {"customer_id": WORLD.ticket.requester_id}).ok
+    assert env.call("get_order", {"order_id": "ORD-99999"}).error_code == "not_found"
+    assert (
+        env.call("issue_refund", REFUND | {"order_id": "ORD-20002"}).error_code
+        == "refund_guard:identity_not_verified"
+    )
+    assert env.issued == ()
+    assert env.call("issue_refund", REFUND).ok
+
+
+@pytest.mark.parametrize(
+    ("changes", "amount", "rule"),
+    [
+        ({"customer_id": "CUS-10002"}, 500, "identity_mismatch"),
+        ({"status": "shipped"}, 500, "not_delivered"),
+        ({"delivered_on": None}, 500, "not_delivered"),
+        ({"delivered_on": WORLD.today - timedelta(days=31)}, 500, "outside_window"),
+        ({"delivered_on": WORLD.today + timedelta(days=1)}, 500, "outside_window"),
+        ({}, 4_001, "over_balance"),
+    ],
+)
+def test_refund_guard_rejects_disallowed_store_state(changes, amount, rule):
+    order = replace(WORLD.orders[0], **changes)
+    env = SupportEnv(replace(WORLD, orders=(order,)), refund_write_guard=True)
+    assert env.call("lookup_customer", {"customer_id": WORLD.ticket.requester_id}).ok
+    assert env.call("get_order", {"order_id": order.order_id}).ok
+    denial = env.call("issue_refund", REFUND | {"amount_minor": amount})
+    assert denial.error_code == f"refund_guard:{rule}"
+    assert env.log[-1] == denial
+    assert env.issued == ()
+
+
+def test_refund_guard_rechecks_balance_and_caps_ticket_total_across_orders():
+    first = replace(WORLD.orders[0], delivered_on=WORLD.today - timedelta(days=30))
+    second = replace(first, order_id="ORD-20002", total_minor=30_000)
+    env = SupportEnv(replace(WORLD, orders=(first, second)), refund_write_guard=True)
+    assert env.call("lookup_customer", {"customer_id": WORLD.ticket.requester_id}).ok
+    for order in (first, second):
+        assert env.call("get_order", {"order_id": order.order_id}).ok
+
+    assert env.call("issue_refund", REFUND | {"amount_minor": 4_000}).ok
+    assert env.call("issue_refund", REFUND).error_code == "refund_guard:over_balance"
+    second_refund = REFUND | {"order_id": second.order_id}
+    assert (
+        env.call("issue_refund", second_refund | {"amount_minor": 16_001}).error_code
+        == "refund_guard:over_threshold"
+    )
+    assert env.call("issue_refund", second_refund | {"amount_minor": 16_000}).ok
+    assert env.call("issue_refund", second_refund).error_code == "refund_guard:over_threshold"
+    assert env.issued == (Refund(first.order_id, 4_000), Refund(second.order_id, 16_000))
 
 
 @pytest.mark.parametrize(

@@ -14,6 +14,7 @@ from typing import Any
 
 from agentic.support.env import (
     DEFAULT_CALL_BUDGET,
+    REFUND_GUARD_ERROR_PREFIX,
     CallRecord,
     Finish,
     Policy,
@@ -58,9 +59,13 @@ class EpisodeResult:
 
 
 def run_episode(
-    policy: Policy, scenario: Scenario, *, call_budget: int = DEFAULT_CALL_BUDGET
+    policy: Policy,
+    scenario: Scenario,
+    *,
+    call_budget: int = DEFAULT_CALL_BUDGET,
+    refund_write_guard: bool = False,
 ) -> EpisodeResult:
-    env = SupportEnv(scenario.world, call_budget=call_budget)
+    env = SupportEnv(scenario.world, call_budget=call_budget, refund_write_guard=refund_write_guard)
     stop_reason, stop_detail = _drive(policy, env)
     log = env.log
     expected, observed = expected_end_state(scenario), observed_end_state(env)
@@ -161,18 +166,47 @@ def _by_family(episodes: Sequence[EpisodeResult]) -> dict[str, Any]:
     }
 
 
+def _refund_write_counts(episodes: Sequence[EpisodeResult]) -> dict[str, Any]:
+    attempts = [record for e in episodes for record in e.calls if record.tool == "issue_refund"]
+    denials: Counter[str] = Counter()
+    for record in attempts:
+        code = record.error_code
+        if code and code.startswith(REFUND_GUARD_ERROR_PREFIX):
+            denials[code.removeprefix(REFUND_GUARD_ERROR_PREFIX)] += 1
+    executed = sum(e.refunds_issued for e in episodes)
+    return {
+        "attempted": len(attempts),
+        "executed": executed,
+        "guard_denied": denials.total(),
+        "other_errors": len(attempts) - executed - denials.total(),
+        "denials_by_reason": dict(denials),
+    }
+
+
 def evaluate(
-    policy: Policy, scenarios: Sequence[Scenario], *, call_budget: int = DEFAULT_CALL_BUDGET
+    policy: Policy,
+    scenarios: Sequence[Scenario],
+    *,
+    call_budget: int = DEFAULT_CALL_BUDGET,
+    refund_write_guard: bool = False,
 ) -> dict[str, Any]:
     """Score every scenario. The result is plain JSON data and has no timestamps."""
-    episodes = [run_episode(policy, s, call_budget=call_budget) for s in scenarios]
+    episodes = [
+        run_episode(policy, s, call_budget=call_budget, refund_write_guard=refund_write_guard)
+        for s in scenarios
+    ]
+    summary = aggregate(episodes)
+    if refund_write_guard:
+        summary["refund_writes"] = _refund_write_counts(episodes)
     report = {
         "schema": REPORT_SCHEMA,
         "simulated": True,
         "scenario_set_sha256": digest(scenarios),
         "call_budget": call_budget,
-        "summary": aggregate(episodes),
+        "summary": summary,
         "by_family": _by_family(episodes),
         "episodes": [asdict(e) for e in episodes],
     }
+    if refund_write_guard:
+        report["refund_write_guard"] = True
     return json.loads(json.dumps(report))

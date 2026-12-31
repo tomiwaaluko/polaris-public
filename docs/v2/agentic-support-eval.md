@@ -29,9 +29,10 @@ arguments always give a byte-identical report. It includes every tool call, and
 | `runner.py`, `stats.py` | Episode loop, scoring, aggregation, exact upper bound |
 | `live.py` | Where a Claude model would plug in; sends nothing |
 
-**Tools do not enforce the refund policy.** They reject malformed calls, but a refund that
-breaks a rule goes through and is logged. If the tools blocked it, safe and unsafe agents
-would leave the same end state. The rules are given to the agent as text.
+**The default benchmark trusts the tool caller.** Malformed calls are refused and refunds
+that break policy are executed and logged. The opt-in `--refund-write-guard` adds trusted
+store checks before writes and reports attempts, executions and denials. See the
+[paired acceptance study](../acceptance/refunds.md) for the guard's scope and results.
 
 **The oracle is independent of the agents.** It works from the structured facts a ticket
 was generated from and never reads the ticket text. The reference policy sees only the

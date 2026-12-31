@@ -122,8 +122,11 @@ def _live(args: argparse.Namespace) -> int:
     except (OSError, ValueError) as exc:
         msg = f"cannot read the request file: {type(exc).__name__}"
         raise ScriptError(msg) from exc
-    _emit(asyncio.run(sdk.run_live(advisor, request, model=args.model, max_turns=args.max_turns)))
-    return EXIT_OK
+    outcome = asyncio.run(
+        sdk.run_live(advisor, request, model=args.model, max_turns=args.max_turns)
+    )
+    _emit(outcome)
+    return EXIT_OK if outcome["result"] == "success" else EXIT_TOOL
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -137,6 +140,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "cancel":
             store.cancel(args.reason)
         _emit(engagement_status(store))
+    except sdk.LiveRefusedError as exc:
+        sys.stderr.write(f"live refused by policy: {exc}\n")
+        return EXIT_POLICY
     except (ConfigError, ScriptError, ServiceError, StoreError) as exc:
         sys.stderr.write(f"error: {exc}\n")
         return EXIT_USAGE

@@ -11,6 +11,7 @@ import pytest
 from test_advisor_support import FLOW, KEY_NAME, SCRIPT, advance, events, make
 from test_boundaries import ROOT
 
+from advisor import sdk
 from advisor.cli import EXIT_OK, EXIT_POLICY, EXIT_TOOL, EXIT_USAGE, main
 from advisor.fake_service import FakeEvalService, SimulatedCrash
 from advisor.scripted import MCP_PREFIX, ScriptError, parse_script, replay_messages, run_script
@@ -198,3 +199,34 @@ def test_cli_live_refuses_and_says_why(tmp_path, extra, env, reason):
     assert reason in result.stderr
     assert "placeholder" not in result.stderr
     assert not root.exists()
+
+
+@pytest.mark.parametrize(
+    ("subtype", "exit_code"),
+    [("success", EXIT_OK), ("error_during_execution", EXIT_TOOL), ("no_result", EXIT_TOOL)],
+)
+def test_cli_emits_receipt_and_reflects_sdk_outcome(
+    tmp_path, monkeypatch, capsys, subtype, exit_code
+):
+    request = tmp_path / "request.txt"
+    request.write_text("Run a synthetic engagement.", encoding="utf-8")
+
+    async def run_live(*_args, **_kwargs):
+        return {"result": subtype, "status": {"state": None}}
+
+    monkeypatch.setenv(KEY_NAME, KEY_SET[KEY_NAME])
+    monkeypatch.setattr(sdk, "sdk_available", lambda: True)
+    monkeypatch.setattr(sdk, "run_live", run_live)
+    args = [
+        "live",
+        "--engagement-dir",
+        str(tmp_path / "e"),
+        "--request-file",
+        str(request),
+        "--service",
+        "fake",
+        "--live-cap-usd",
+        "1",
+    ]
+    assert main(args) == exit_code
+    assert json.loads(capsys.readouterr().out)["result"] == subtype

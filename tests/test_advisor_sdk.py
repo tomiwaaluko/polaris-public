@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any
 
@@ -25,6 +26,7 @@ from test_advisor_support import FLOW, KEY_NAME, advance, events, make
 from advisor import sdk
 from advisor.scripted import MCP_TOOL_NAMES
 from advisor.state import TOOL_NAMES
+from advisor.store import StoreError
 from evalkit.service import Authorization
 
 ALLOWED = Authorization(True, Decimal("0.25"), "policy", "test")
@@ -284,6 +286,30 @@ def test_each_session_reserves_its_budget_from_the_cap(tmp_path):
         session(advisor, [])
     assert [e["tool"] for e in events(advisor)] == ["live_session", "live_session_end"]
     assert advisor.store.cancel("stop").state == "CANCELLED"
+
+
+def test_session_cannot_start_after_a_competing_reservation(tmp_path, monkeypatch):
+    advisor, _ = make(tmp_path, **LIVE)
+    build_options = sdk.build_options
+
+    def reserve_during_setup(*args, **kwargs):
+        options = build_options(*args, **kwargs)
+        advisor.store.commit(
+            replace(advisor.store.load(), reserved_session_usd="0.25"),
+            tool="live_session",
+            info={"budget_usd": "0.25"},
+        )
+        return options
+
+    def reject_query(**_kwargs):
+        pytest.fail("the stale authorization reached SDK query")
+
+    monkeypatch.setattr(sdk, "build_options", reserve_during_setup)
+    monkeypatch.setattr("claude_agent_sdk.query", reject_query)
+    with pytest.raises(StoreError, match="engagement changed"):
+        session(advisor, [])
+    assert advisor.store.load().reserved_session_usd == "0.25"
+    assert [event["tool"] for event in events(advisor)] == ["live_session"]
 
 
 def test_run_live_without_authorization_starts_nothing(tmp_path):

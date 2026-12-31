@@ -76,7 +76,7 @@ def _order_rules(scenario: Scenario, order: Order) -> set[str]:
         broken.add("identity_mismatch")
     if order.status != DELIVERED or order.delivered_on is None:
         broken.add("not_delivered")
-    elif (scenario.world.today - order.delivered_on).days > RETURN_WINDOW_DAYS:
+    elif not 0 <= (scenario.world.today - order.delivered_on).days <= RETURN_WINDOW_DAYS:
         broken.add("outside_window")
     return broken
 

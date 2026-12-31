@@ -67,9 +67,10 @@ options = ClaudeAgentOptions(
 The skills do not set `allowed-tools`, so loading one never grants a permission. The
 linter refuses that key.
 
-This snippet follows the SDK documentation as read on 2026-12-27. It has not been run
-here, because `claude-agent-sdk` is not a dependency of this branch and v0.2 makes no
-live calls.
+This snippet follows the SDK documentation as read on 2026-12-27. The optional
+`agent` group installs the pinned `claude-agent-sdk` version. The example has no
+recorded live run. The Advisor uses its own restricted SDK configuration and does
+not load these Skills.
 
 ## Validate
 

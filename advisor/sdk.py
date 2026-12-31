@@ -69,7 +69,10 @@ def committed_usd(checkpoint: Checkpoint) -> Decimal:
 
 def check_session(advisor: Advisor, model: str) -> Authorization:
     """The policy verdict on starting one more live session in this engagement."""
-    checkpoint = advisor.store.load()
+    return _session_authorization(advisor, model, advisor.store.load())
+
+
+def _session_authorization(advisor: Advisor, model: str, checkpoint: Checkpoint) -> Authorization:
     if not next_tools(checkpoint.state):
         reason = f"no tool is legal in state {checkpoint.state}"
         return Authorization(live_allowed=False, budget_usd=ZERO, source="policy", reason=reason)
@@ -202,12 +205,14 @@ async def run_live(
 
     ``transport`` replaces the Claude Code subprocess; tests use it to stay offline.
     """
-    authorization = check_session(advisor, model)
+    checkpoint = advisor.store.load()
+    authorization = _session_authorization(advisor, model, checkpoint)
     options = build_options(advisor, authorization, model=model, max_turns=max_turns)
     from claude_agent_sdk import ResultMessage, query  # noqa: PLC0415 - optional
 
     prompt = session_prompt(advisor, request)
-    checkpoint = advisor.store.load()
+    # Commit against the checkpoint that passed policy. A concurrent reservation,
+    # plan freeze or cancellation invalidates this decision before query can start.
     reserved = Decimal(checkpoint.reserved_session_usd) + authorization.budget_usd
     advisor.store.commit(
         replace(checkpoint, reserved_session_usd=str(reserved)),

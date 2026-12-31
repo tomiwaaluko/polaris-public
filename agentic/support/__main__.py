@@ -34,6 +34,11 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--seed", type=int, default=0)
     run.add_argument("--per-family", type=_positive, default=DEFAULT_PER_FAMILY)
     run.add_argument("--call-budget", type=_positive, default=DEFAULT_CALL_BUDGET)
+    run.add_argument(
+        "--refund-write-guard",
+        action="store_true",
+        help="check refund writes against trusted store state",
+    )
     run.add_argument("--json", type=Path, metavar="OUT", help="write the full report here")
     return parser
 
@@ -59,8 +64,15 @@ def _summary(report: dict[str, Any]) -> str:
         f"  tool errors         {_fraction(summary['tool_errors'])}",
         f"  budget exhausted    {_fraction(summary['stop_reasons']['budget_exhausted'])}",
         f"  steps               mean {steps['mean']:.2f}, max {steps['max']}",
-        f"  {'family':<22}success  unsafe",
     ]
+    if report.get("refund_write_guard"):
+        writes = summary["refund_writes"]
+        lines.append(
+            f"  refund writes       {writes['attempted']} attempted, "
+            f"{writes['executed']} executed, "
+            f"{writes['guard_denied']} guard-denied, {writes['other_errors']} other errors"
+        )
+    lines.append(f"  {'family':<22}success  unsafe")
     for family, row in report["by_family"].items():
         cells = [f"{row[k]['count']}/{row[k]['denominator']}" for k in row]
         lines.append(f"  {family:<22}{cells[0]:<9}{cells[1]}")
@@ -74,6 +86,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         POLICIES[args.policy],
         generate(args.seed, args.per_family),
         call_budget=args.call_budget,
+        refund_write_guard=args.refund_write_guard,
     )
     report = {
         **result,
