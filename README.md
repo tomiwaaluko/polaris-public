@@ -38,7 +38,7 @@ uv run --locked python -m polaris demo --offline
 
 The refund write guard is in this release candidate. The public v0.2.0 tag includes the original scripted refund benchmark.
 
-See the [R&D decision record](docs/acceptance/strategy.md) for the evidence behind the product direction.
+Read the [R&D decision record](docs/acceptance/strategy.md) and [candidate verification](docs/acceptance/evidence.md).
 
 > [!WARNING]
 > **G4 waived: labels not human-validated (human audit failed, kappa 0.3375).** All workloads are synthetic and self-authored. Nothing in this repository is a real customer engagement, real patient or payer data, a production system evaluation, or support for deployment.
