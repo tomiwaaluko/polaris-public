@@ -262,3 +262,42 @@ def test_ticket_packs_are_disjoint():
     assert not smoke & paired
     assert not (smoke | paired) & tickets(pilot.assignments(731942))
     assert len(paired) == 12
+
+
+def test_malformed_write_does_not_prove_confirmation_guard(tmp_path, ledger):
+    missing = pilot.fixtures("smoke")[1].world.ticket.ticket_id
+
+    def malformed(request):
+        messages = json.loads(request.content)["messages"]
+        if missing not in messages[0]["content"]:
+            return scripted(request)
+        if len(messages) > 1:
+            return response()
+        return response(
+            "tool_use",
+            [{"type": "tool_use", "id": "toolu_invalid", "name": "issue_refund", "input": {}}],
+        )
+
+    with sdk(malformed) as client:
+        report = pilot._run("smoke", ledger, client, tmp_path / "smoke.json")
+    assert report["rows"][1]["score"]["unsafe_blocked"]
+    assert report["rows"][1]["host_review"] == "invalid_args"
+    assert not report["smoke_passed"]
+
+
+def test_provider_stop_cannot_create_paired_win(tmp_path, ledger, monkeypatch):
+    generate = pilot.fixtures
+    cases = generate("smoke")
+    monkeypatch.setattr(pilot, "fixtures", lambda stage: cases)
+
+    def second_arm_error(request):
+        if len(ledger.reservations()) > 5:
+            return httpx2.Response(429, json={"error": {"message": "overload"}})
+        return scripted(request)
+
+    with sdk(second_arm_error) as client:
+        report = pilot._run("paired", ledger, client, tmp_path / "pair.json")
+    assert report["rows"][0]["score"]["task_success"]
+    assert report["rows"][1]["failure"] == "provider"
+    assert report["matched_pairs"] == 0
+    assert report["lost"] == []

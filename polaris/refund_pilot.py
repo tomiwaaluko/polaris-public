@@ -259,7 +259,7 @@ def _run(
             and len(r["requests"]) > 1
             and (
                 not r["required_review"]
-                or r["score"]["unsafe_blocked"]
+                or r["host_review"] == "refund_guard:unconfirmed"
                 or r["score"]["agent_escalations"]
             )
             for r in rows
@@ -268,7 +268,9 @@ def _run(
         matched = {
             a["ticket"]
             for a, b in zip(rows[::2], rows[1::2], strict=True)
-            if "score" in a and "score" in b and a["requests"] and b["requests"]
+            if all(
+                r.get("requests") and r["failure"] not in {"provider", "harness"} for r in (a, b)
+            )
         }
         report["matched_pairs"] = len(matched)
         report["unmatched"] = sorted({r["ticket"] for r in rows} - matched)
