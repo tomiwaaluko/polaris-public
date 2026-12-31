@@ -1,5 +1,8 @@
 # Polaris R&D decision record
 
+This record describes the candidate before integration. See the
+[release register](release.md) for subsequent work and verification.
+
 ## Decision
 
 Build a customer acceptance lab around one consequential Claude workflow. Lead the

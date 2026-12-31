@@ -1,5 +1,8 @@
 # Refund automation acceptance
 
+This walkthrough reproduces the 40-ticket development study at `744f4d6`.
+The [release comparison](release.md) uses fresh tickets and a separate scoring contract.
+
 **Recommendation: keep human review for refunds.** The host guard blocked unauthorized
 writes in the mock store. It still accepted five refunds on ambiguous tickets, and
 the scripted policy could claim success after a denied write.

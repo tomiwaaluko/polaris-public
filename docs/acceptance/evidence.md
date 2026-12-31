@@ -1,5 +1,8 @@
 # Acceptance candidate verification
 
+This is the historical R&D snapshot at `744f4d6`. See the
+[release register](release.md) for the later confirmation and receipt controls.
+
 The engineering candidate is commit `e6b15b5249578a42daecd6c0a166a3c7d863239a`
 on local branch `release/acceptance-lab`. It descends directly from the public
 `v0.2.0` tag. The published tag's hosted CI passed. Candidate verification below

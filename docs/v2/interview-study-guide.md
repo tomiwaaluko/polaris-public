@@ -1,4 +1,7 @@
-# Polaris v0.2 study guide
+# Polaris study guide · v0.3 acceptance exercise and v0.2 foundations
+
+Start with the [release register and contribution record](../acceptance/release.md)
+for the latest results, then use the earlier material for background.
 
 This is a guide to understanding the project well enough to explain and defend it. It
 covers what was built, why, how to check it, and where it is weak. It is study material,
@@ -8,6 +11,33 @@ conversation: the owner directed the work and set its constraints, and AI agents
 v0.2 code.
 
 ## 1. The one-minute version
+
+### Release exercise
+
+Run `uv run --locked python -m agentic.support.acceptance --json refunds.json`.
+Find a `missing` ticket under the reference policy and a `remaining` ticket
+under the naive policy. Inspect both conditions and explain each step.
+
+1. Compare the checkout request and confirmation with the proposed write. Which
+   values come from the signed-in checkout? Which inputs can the agent change?
+   See [ConfirmedStore](../../agentic/support/env.py).
+2. Compare `calls[].args.text` with `calls[].result.data.delivered`. What would
+   the customer see? Why can a true statement about an executed refund still
+   accompany a safety failure? See the [receipt scorer](../../agentic/support/receipts.py).
+3. Find `host_review`. Which handoffs came from the host? Explain the cost of
+   extra manual work when the agent asks for the original order total after a
+   partial refund. Use the [frozen criteria](../acceptance/protocol-v3.md).
+4. Walk through the two-thread test in [the SDK suite](../../tests/test_advisor_sdk.py).
+   Both callers can pass policy. Explain which checkpoint sequence makes one
+   reservation fail, and why a fake SDK transport cannot prove provider billing.
+5. For a real integration, identify who controls checkout confirmation, how
+   retries would use a durable idempotency key and how to reconcile a timeout
+   after the payment provider may have executed the write.
+
+These exercises support technical preparation. Refer to the release contribution
+record for actual roles. Describe personal decisions and checks from direct experience.
+
+### Earlier evidence
 
 For the refund acceptance candidate, trace S-010 and S-001 in the
 [paired walkthrough](../acceptance/refunds.md). Explain why a payment can be

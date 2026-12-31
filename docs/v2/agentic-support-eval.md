@@ -1,5 +1,10 @@
 # Support-agent evaluation (offline)
 
+These results describe the historical scripted benchmark. The
+[v0.3 acceptance check](../acceptance/release.md) evaluates customer receipts
+and trusted confirmations separately. Mocked model steps now distinguish
+refusals, truncation, invalid actions and provider failures.
+
 `agentic/support/` evaluates an agent that handles customer-support tickets by calling
 tools. It scores what the agent *did* to a mock store, not what it said.
 
