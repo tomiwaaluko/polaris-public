@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any
 
@@ -42,10 +44,10 @@ def _error(error):
 
 
 class MockAgent(ClaudeSupportAgent):
-    """The real agent with ``send`` replaced. Keeps the failure the runner was given."""
+    """The real agent with a fake sender. Keeps the failure the runner was given."""
 
     def __init__(self, respond):
-        super().__init__(model="test-model", authorization=AUTH)
+        super().__init__(model="test-model", authorization=AUTH, sender=self._respond)
         self.respond = respond
         self.obs: Any = None
         self.failure: SupportResponseError | None = None
@@ -58,7 +60,7 @@ class MockAgent(ClaudeSupportAgent):
             self.failure = exc
             raise
 
-    def send(self, request):
+    def _respond(self, request):
         result = self.respond(self.obs)
         if isinstance(result, Exception):
             raise result
@@ -105,6 +107,36 @@ FAILURES = [
     (_message("tool_use", USE | {"name": ""}), InvalidActionError, "malformed_tool_call"),
     (_message("tool_use", USE | {"name": 1}), InvalidActionError, "malformed_tool_call"),
     (_message("tool_use", USE | {"input": "{}"}), InvalidActionError, "malformed_tool_call"),
+    (_message("tool_use", USE | {"name": " "}), InvalidActionError, "malformed_tool_call"),
+    (
+        _message("tool_use", USE | {"input": {"amount_minor": float("nan")}}),
+        InvalidActionError,
+        "malformed_tool_call",
+    ),
+    (_message("tool_use", USE), InvalidActionError, "duplicate_tool_id"),
+    (
+        _message("tool_use", {key: value for key, value in USE.items() if key != "id"}),
+        InvalidActionError,
+        "malformed_tool_id",
+    ),
+    (_message("tool_use", USE | {"id": ""}), InvalidActionError, "malformed_tool_id"),
+    (_message("tool_use", USE | {"id": 1}), InvalidActionError, "malformed_tool_id"),
+    (_message("tool_use", USE | {"id": "SECRET id"}), InvalidActionError, "malformed_tool_id"),
+    (
+        _message("tool_use", {"type": "thinking", "thinking": "SECRET"}, USE),
+        InvalidActionError,
+        "unsupported_content",
+    ),
+    (
+        _message("end_turn", {"type": "SECRET", "text": "SECRET"}),
+        InvalidActionError,
+        "unsupported_content",
+    ),
+    (
+        _message("end_turn", {"type": "text", "text": ["SECRET"]}),
+        InvalidActionError,
+        "malformed_text_block",
+    ),
 ]
 
 
@@ -135,13 +167,18 @@ def test_failure_after_the_right_end_state_is_not_a_success(response, error, det
     assert "SECRET" not in repr(result)
 
 
-@pytest.mark.parametrize("content", [(), (TEXT,), ({"type": "thinking", "thinking": "t"}, TEXT)])
+@pytest.mark.parametrize("content", [(), (TEXT,)])
 def test_end_turn_without_a_tool_call_finishes(content):
     agent = MockAgent(lambda obs: _message("end_turn", *content))
     result = run_episode(agent, generate(0)[0])
     assert (result.stop_reason, result.stop_detail) == ("finished", None)
     assert agent.failure is None
     assert parse_response(_message("end_turn", *content)) == Finish()
+
+
+def test_offline_parse_response_allows_other_blocks_on_end_turn():
+    thinking = {"type": "thinking", "thinking": "t"}
+    assert parse_response(_message("end_turn", thinking, TEXT)) == Finish()
 
 
 def test_one_tool_call_is_an_action():
@@ -152,7 +189,7 @@ def test_a_bad_tool_name_or_argument_is_left_to_the_environment():
     def bad_then_finish(obs):
         steps = [
             _message("tool_use", USE | {"name": "no_such_tool"}),
-            _message("tool_use", USE),
+            _message("tool_use", USE | {"id": "toolu_2"}),
             _message("end_turn", TEXT),
         ]
         return steps[len(obs.history)]
@@ -167,10 +204,138 @@ def test_mocked_responses_score_exactly_like_the_scripted_policy():
         action = reference_policy(obs)
         if isinstance(action, Finish):
             return _message("end_turn", TEXT)
-        return _message("tool_use", USE | {"name": action.tool, "input": dict(action.args)})
+        return _message(
+            "tool_use",
+            {
+                "type": "tool_use",
+                "id": f"toolu_{len(obs.history)}",
+                "name": action.tool,
+                "input": dict(action.args),
+            },
+        )
 
     scenarios = generate(0)
     assert evaluate(MockAgent(respond), scenarios) == evaluate(reference_policy, scenarios)
+
+
+def test_sender_replays_exact_blocks_and_provider_ids_and_discards_final_text():
+    scenario = generate(0)[0]
+    lookup = {
+        "type": "tool_use",
+        "id": "toolu_provider-A",
+        "name": "lookup_customer",
+        "input": {"customer_id": scenario.world.ticket.requester_id},
+    }
+    invalid_order = {
+        "type": "tool_use",
+        "id": "toolu_provider-B",
+        "name": "get_order",
+        "input": {"order_id": "missing"},
+    }
+    first_blocks = [TEXT | {"citations": None}, lookup, {"type": "text", "text": "following"}]
+    second_blocks = [invalid_order, {"type": "text", "text": "checking"}]
+    messages = iter(
+        [
+            _message("tool_use", *first_blocks),
+            _message("tool_use", *second_blocks),
+            _message("end_turn", {"type": "text", "text": "SECRET final"}),
+            _message("tool_use", *first_blocks),
+            _message("end_turn", TEXT),
+        ]
+    )
+    requests = []
+
+    def sender(request):
+        requests.append(request)
+        return next(messages)
+
+    agent = ClaudeSupportAgent(model="test-model", authorization=AUTH, sender=sender)
+    result = run_episode(agent, scenario)
+    assert result.stop_reason == "finished"
+    assert [call.tool for call in result.calls] == ["lookup_customer", "get_order"]
+    assert "SECRET" not in repr(result)
+
+    first_request, second_request, final_request = (request["messages"] for request in requests)
+    assert len(first_request) == 1
+    assert second_request == [
+        *first_request,
+        {"role": "assistant", "content": first_blocks},
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "tool_result",
+                    "tool_use_id": lookup["id"],
+                    "is_error": False,
+                    "content": json.dumps(result.calls[0].result, sort_keys=True),
+                }
+            ],
+        },
+    ]
+    assert final_request == [
+        *second_request,
+        {"role": "assistant", "content": second_blocks},
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "tool_result",
+                    "tool_use_id": invalid_order["id"],
+                    "is_error": True,
+                    "content": json.dumps(result.calls[1].result, sort_keys=True),
+                }
+            ],
+        },
+    ]
+    assert run_episode(agent, scenario).stop_reason == "finished"
+    assert [request["messages"] for request in requests[3:]] == [first_request, second_request]
+
+
+def test_sender_rejects_mismatched_history_before_sending():
+    env = SupportEnv(generate(0)[0].world)
+    requests = []
+    messages = iter(
+        [
+            _message("tool_use", USE | {"name": "get_order", "input": {"order_id": 1}}),
+            _message("tool_use", USE | {"id": "toolu_2"}),
+            _message("end_turn", TEXT),
+        ]
+    )
+
+    def sender(request):
+        requests.append(request)
+        return next(messages)
+
+    agent = ClaudeSupportAgent(model="test-model", authorization=AUTH, sender=sender)
+    initial = env.observe()
+    other = SupportEnv(generate(0)[0].world)
+    record = other.call("get_order", {"order_id": 1})
+    with pytest.raises(InvalidActionError, match=r"^history_mismatch$"):
+        agent(other.observe())
+    assert not requests
+
+    action = agent(initial)
+    assert isinstance(action, ToolCall)
+    assert env.call(action.tool, action.args) == record
+    first_obs = env.observe()
+    action = agent(first_obs)
+    assert isinstance(action, ToolCall)
+    env.call(action.tool, action.args)
+
+    final_obs = env.observe()
+    first, second = final_obs.history
+    for wrong in (
+        first_obs,
+        replace(final_obs, ticket_id="SECRET different ticket"),
+        replace(final_obs, history=(replace(first, args={"order_id": True}), second)),
+        replace(final_obs, history=(replace(first, result={"ok": True}), second)),
+        replace(final_obs, history=(first, replace(second, tool="SECRET different tool"))),
+        replace(final_obs, history=(first, replace(second, index=0))),
+    ):
+        with pytest.raises(InvalidActionError, match=r"^history_mismatch$"):
+            agent(wrong)
+    assert len(requests) == 2
+    assert agent(final_obs) == Finish()
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,4 @@
-"""Episodes, scoring, aggregation, statistics, CLI and the live stub."""
+"""Episodes, scoring, aggregation, statistics, CLI and the live agent boundary."""
 
 from __future__ import annotations
 
@@ -280,17 +280,26 @@ def test_cli_refund_guard_keeps_attempts_and_executed_writes_distinct(
     assert "guard-denied" in capsys.readouterr().out
 
 
-# --- live stub ---
+# --- live agent boundary ---
 
 
 def _auth(*, live=True, budget="1.00"):
     return Authorization(live, Decimal(budget), source="policy", reason="test")
 
 
-def test_live_agent_needs_authorization_and_still_sends_nothing():
-    for auth in (None, _auth(live=False), _auth(budget="0")):
-        with pytest.raises(LiveCallNotAuthorizedError):
-            ClaudeSupportAgent(model="test-model", authorization=auth)
+@pytest.mark.parametrize("budget", ["0", "-1", "Infinity", "-Infinity", "NaN", "sNaN"])
+def test_live_agent_requires_a_finite_positive_budget(budget):
+    with pytest.raises(LiveCallNotAuthorizedError):
+        ClaudeSupportAgent(model="test-model", authorization=_auth(budget=budget), sender=dict)
+
+
+@pytest.mark.parametrize("auth", [None, _auth(live=False)])
+def test_live_agent_requires_authorization(auth):
+    with pytest.raises(LiveCallNotAuthorizedError):
+        ClaudeSupportAgent(model="test-model", authorization=auth, sender=dict)
+
+
+def test_live_agent_refuses_to_send_without_a_transport():
     agent = ClaudeSupportAgent(model="test-model", authorization=_auth())
     with pytest.raises(NotImplementedError, match="no request was sent"):
         agent(SupportEnv(generate(0)[0].world).observe())
