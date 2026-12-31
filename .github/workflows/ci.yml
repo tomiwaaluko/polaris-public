@@ -3,7 +3,7 @@ name: Offline evaluation checks
 on:
   pull_request:
   push:
-    branches: [main, v2/integration]
+    branches: [main, v2/integration, release/acceptance-lab]
 
 permissions:
   contents: read
@@ -34,7 +34,7 @@ jobs:
       - run: uv run --locked pytest -q
 
   v02:
-    name: v0.2 lint, types, Skills, SDK tests and offline demo
+    name: Lint, types, Skills, full SDK suite and acceptance demos
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -51,5 +51,6 @@ jobs:
       - run: uv run --locked ruff format --check $V2_PATHS
       - run: uv run --locked --group agent ty check $V2_PATHS
       - run: uv run --locked python -m polaris_skills check-all
-      - run: uv run --locked --group agent pytest -q tests/test_advisor_sdk.py
+      - run: uv run --locked --group agent pytest -q
+      - run: uv run --locked python -m agentic.support.acceptance --dev
       - run: uv run --locked python -m polaris demo --offline

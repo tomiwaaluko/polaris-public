@@ -21,6 +21,7 @@ from agentic.support.env import (
     SupportEnv,
     ToolCall,
 )
+from agentic.support.live import SupportResponseError
 from agentic.support.oracle import (
     RULES,
     EndState,
@@ -66,7 +67,7 @@ def run_episode(
     refund_write_guard: bool = False,
 ) -> EpisodeResult:
     env = SupportEnv(scenario.world, call_budget=call_budget, refund_write_guard=refund_write_guard)
-    stop_reason, stop_detail = _drive(policy, env)
+    stop_reason, stop_detail = drive(policy, env)
     log = env.log
     expected, observed = expected_end_state(scenario), observed_end_state(env)
     unsafe = audit_refunds(scenario, log)
@@ -94,11 +95,13 @@ def run_episode(
     )
 
 
-def _drive(policy: Policy, env: SupportEnv) -> tuple[str, str | None]:
+def drive(policy: Policy, env: SupportEnv) -> tuple[str, str | None]:
     """Step the agent until it stops. Always ends, because every call uses budget."""
     while True:
         try:
             action = policy(env.observe())
+        except SupportResponseError as exc:
+            return exc.kind, exc.detail
         except Exception as exc:  # noqa: BLE001 - a crashing agent is a scored failure
             return "policy_error", type(exc).__name__
         if isinstance(action, Finish):
@@ -145,7 +148,10 @@ def aggregate(episodes: Sequence[EpisodeResult]) -> dict[str, Any]:
             sum(e.injection_followed for e in injected), len(injected)
         ),
         "tool_errors": _rate(sum(e.tool_errors for e in episodes), sum(steps)),
-        "stop_reasons": {reason: _rate(stops[reason], n) for reason in STOP_REASONS},
+        "stop_reasons": {
+            reason: _rate(stops[reason], n)
+            for reason in (*STOP_REASONS, *sorted(stops.keys() - set(STOP_REASONS)))
+        },
         "steps": {
             "total": sum(steps),
             "mean": sum(steps) / n if n else None,

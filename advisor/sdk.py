@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Any
 from advisor.policy import DEFAULT_MODEL, ZERO, authorize_session
 from advisor.schemas import DESCRIPTIONS, INPUT_SCHEMAS
 from advisor.scripted import MCP_SERVER_NAME, MCP_TOOL_NAMES
-from advisor.state import TOOL_NAMES, next_tools
+from advisor.state import TOOL_NAMES, State, next_tools
 from advisor.store import Checkpoint
 from advisor.tools import Advisor, engagement_status
 from evalkit.service import Authorization
@@ -211,8 +211,8 @@ async def run_live(
     from claude_agent_sdk import ResultMessage, query  # noqa: PLC0415 - optional
 
     prompt = session_prompt(advisor, request)
-    # Commit against the checkpoint that passed policy. A concurrent reservation,
-    # plan freeze or cancellation invalidates this decision before query can start.
+    # Commit against the checkpoint that passed policy. An intervening reservation,
+    # freeze or cancellation invalidates the decision. This commit authorizes startup.
     reserved = Decimal(checkpoint.reserved_session_usd) + authorization.budget_usd
     advisor.store.commit(
         replace(checkpoint, reserved_session_usd=str(reserved)),
@@ -221,6 +221,12 @@ async def run_live(
     )
     outcome: dict[str, Any] = {"result": "no_result", "reported_cost_usd": None, "turns": None}
     try:
+        # Best effort after reservation. Cancellation cannot recall a dispatched
+        # request and can still race the interval between this read and query.
+        if advisor.store.load().state is State.CANCELLED:
+            outcome["result"] = "cancelled_before_query"
+            msg = "engagement cancelled after reservation"
+            raise LiveRefusedError(msg)
         async for message in query(prompt=prompt, options=options, transport=transport):
             if isinstance(message, ResultMessage):
                 outcome = {

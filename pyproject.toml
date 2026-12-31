@@ -1,7 +1,7 @@
 [project]
 name = "polaris"
-version = "0.2.0"
-description = "Polaris: an evaluation kit a customer runs before choosing a model. Synthetic data only."
+version = "0.3.0"
+description = "Polaris customer acceptance lab for Claude workflows. Synthetic data only."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

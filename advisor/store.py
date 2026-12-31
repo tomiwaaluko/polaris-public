@@ -221,7 +221,10 @@ class EngagementStore:
             if current.state is State.CANCELLED:
                 return current
             cancelled = replace(current, state=State.CANCELLED)
-            return self._save(current, cancelled, "operator_cancel", {"reason": reason})
+            # Operator prose can look like a safe identifier. Keep it out of diagnostics.
+            return self._save(
+                current, cancelled, "operator_cancel", {"reason_supplied": bool(reason)}
+            )
 
     def log_event(self, tool: str, info: Mapping[str, object], *, error: str | None = None) -> None:
         """Record a refused call or a note. The checkpoint is not touched."""

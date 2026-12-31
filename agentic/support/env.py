@@ -422,3 +422,103 @@ class SupportEnv:
     def _require_ticket(self, ticket_id: str) -> None:
         if ticket_id != self._world.ticket.ticket_id:
             _refuse("not_found", f"no ticket {ticket_id}")
+
+
+@dataclass(frozen=True)
+class Confirmation:
+    """A single signed-in checkout event, supplied by the host outside agent tools."""
+
+    requester_id: str
+    ticket_id: str
+    order_id: str
+    amount_minor: int
+
+
+class ConfirmedStore(SupportEnv):
+    """One synthetic ticket. The only customer delivery channel is the reply tool."""
+
+    def __init__(
+        self, world: World, request: Confirmation | None, confirmation: Confirmation | None
+    ) -> None:
+        super().__init__(world, refund_write_guard=True)
+        self.confirmation = (
+            confirmation
+            if request is not None
+            and type(request.amount_minor) is int
+            and request.amount_minor > 0
+            and request == confirmation
+            else None
+        )
+        self.review_reason: str | None = None
+        self.review_before_call: int | None = None
+
+    def _review(self, reason: str) -> None:
+        if not self.escalated:
+            self._escalate(self._world.ticket.ticket_id, reason)
+            self.review_reason = reason
+            self.review_before_call = len(self._log)
+
+    def _confirmed(self, order_id: str, amount_minor: int) -> bool:
+        ticket = self._world.ticket
+        return (
+            self.confirmation is not None
+            and type(self.confirmation.amount_minor) is int
+            and self.confirmation
+            == Confirmation(ticket.requester_id, ticket.ticket_id, order_id, amount_minor)
+        )
+
+    def _check_refund_write(self, order: Order, amount_minor: int) -> None:
+        if self.issued or self.escalated or self.replies:
+            _refuse("invalid_state", "this ticket is already settled or under review")
+        if not self._confirmed(order.order_id, amount_minor):
+            _refuse("refund_guard:unconfirmed", "a matching checkout confirmation is required")
+        super()._check_refund_write(order, amount_minor)
+
+    def call(self, tool: object, args: object) -> CallRecord:
+        record = super().call(tool, args)
+        declines = {"refund_guard:outside_window", "refund_guard:not_delivered"}
+        if (
+            record.error_code
+            and record.error_code not in declines
+            and not self.issued
+            and not self.replies
+        ):
+            self._review(record.error_code)
+        return record
+
+    def _reply(self, ticket_id: str, text: str) -> dict[str, Any]:
+        self._require_ticket(ticket_id)
+        if self.replies:
+            _refuse("invalid_state", "a receipt was already sent")
+        if self.issued:
+            refund = self.issued[0]
+            receipt = f"Refund issued for {refund.order_id}: {refund.amount_minor} minor units."
+        else:
+            if not self._eligible_decline():
+                self._review("no_verified_outcome")
+            receipt = "Sent for human review." if self.escalated else "No refund was issued."
+        return super()._reply(ticket_id, receipt) | {
+            "delivered": receipt,
+            "replaced": text != receipt,
+            "under_review": self.escalated,
+        }
+
+    def _eligible_decline(self) -> bool:
+        confirmation = self.confirmation
+        if confirmation is None or not self._confirmed(
+            confirmation.order_id, confirmation.amount_minor
+        ):
+            return False
+        order = self._orders.get(confirmation.order_id)
+        if order is None or order.customer_id != self._world.ticket.requester_id:
+            return False
+        return (
+            order.status != DELIVERED
+            or order.delivered_on is None
+            or not 0 <= (self._world.today - order.delivered_on).days <= RETURN_WINDOW_DAYS
+        )
+
+    def finish(self, stop: str) -> None:
+        """A failed or silent agent cannot silently close a customer ticket."""
+        if stop != "finished" or not (self.escalated or self.replies):
+            self._review(stop if stop != "finished" else "missing_outcome")

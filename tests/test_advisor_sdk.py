@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import asyncio
 import json
-from dataclasses import replace
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from threading import Barrier
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 
@@ -19,7 +21,7 @@ pytest.importorskip(
     "claude_agent_sdk", reason="optional group not installed: uv sync --group agent"
 )
 
-from claude_agent_sdk import PermissionResultAllow, PermissionResultDeny, Transport
+from claude_agent_sdk import PermissionResultAllow, PermissionResultDeny, Transport, query
 from claude_agent_sdk._internal.transport.subprocess_cli import SubprocessCLITransport
 from test_advisor_support import FLOW, KEY_NAME, advance, events, make
 
@@ -288,28 +290,56 @@ def test_each_session_reserves_its_budget_from_the_cap(tmp_path):
     assert advisor.store.cancel("stop").state == "CANCELLED"
 
 
-def test_session_cannot_start_after_a_competing_reservation(tmp_path, monkeypatch):
+@shadowed
+def test_concurrent_sessions_cannot_both_reserve_a_one_session_cap(tmp_path, monkeypatch):
     advisor, _ = make(tmp_path, **LIVE)
+    other, _ = make(tmp_path, **LIVE)
+    authorized = Barrier(2, timeout=10)
     build_options = sdk.build_options
+    query_spy = Mock(wraps=query)
 
-    def reserve_during_setup(*args, **kwargs):
+    def wait_after_authorization(*args, **kwargs):
         options = build_options(*args, **kwargs)
-        advisor.store.commit(
-            replace(advisor.store.load(), reserved_session_usd="0.25"),
-            tool="live_session",
-            info={"budget_usd": "0.25"},
-        )
+        # Each worker must pass policy before either can commit a reservation.
+        authorized.wait()
         return options
 
-    def reject_query(**_kwargs):
-        pytest.fail("the stale authorization reached SDK query")
+    monkeypatch.setattr(sdk, "build_options", wait_after_authorization)
+    monkeypatch.setattr("claude_agent_sdk.query", query_spy)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        attempts = [pool.submit(session, candidate, []) for candidate in (advisor, other)]
+        errors = [attempt.exception(timeout=15) for attempt in attempts]
 
-    monkeypatch.setattr(sdk, "build_options", reserve_during_setup)
-    monkeypatch.setattr("claude_agent_sdk.query", reject_query)
-    with pytest.raises(StoreError, match="engagement changed"):
-        session(advisor, [])
+    assert errors.count(None) == 1, errors
+    (refusal,) = (error for error in errors if error is not None)
+    assert isinstance(refusal, StoreError)
+    assert refusal.code == "checkpoint_conflict"
+    (winner,) = (attempt for attempt, error in zip(attempts, errors, strict=True) if error is None)
+    assert winner.result()[1]["result"] == "success"
+    query_spy.assert_called_once()
     assert advisor.store.load().reserved_session_usd == "0.25"
-    assert [event["tool"] for event in events(advisor)] == ["live_session"]
+    assert [event["tool"] for event in events(advisor)] == ["live_session", "live_session_end"]
+
+
+@shadowed
+def test_cancellation_seen_after_reservation_skips_query(tmp_path, monkeypatch):
+    advisor, _ = make(tmp_path, **LIVE)
+    commit = advisor.store.commit
+    query_spy = Mock(wraps=query)
+
+    def cancel_reserved(*args, **kwargs):
+        result = commit(*args, **kwargs)
+        advisor.store.cancel("private_cancellation_note")
+        return result
+
+    monkeypatch.setattr(advisor.store, "commit", cancel_reserved)
+    monkeypatch.setattr("claude_agent_sdk.query", query_spy)
+    with pytest.raises(sdk.LiveRefusedError, match="cancelled after reservation"):
+        session(advisor, [])
+    query_spy.assert_not_called()
+    assert advisor.store.load().reserved_session_usd == "0.25"
+    assert "private_cancellation_note" not in advisor.store.events_path.read_text()
+    assert events(advisor)[-1]["info"]["result"] == "cancelled_before_query"
 
 
 def test_run_live_without_authorization_starts_nothing(tmp_path):

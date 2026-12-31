@@ -350,7 +350,7 @@ def test_package_imports_only_the_standard_library_and_itself():
     network = {"socket", "ssl", "http", "urllib", "subprocess", "asyncio"}
     allowed = (set(sys.stdlib_module_names) | {"agentic"}) - network
     files = sorted(PACKAGE.glob("*.py"))
-    assert len(files) == 9
+    assert {"acceptance.py", "receipts.py", "env.py", "oracle.py"} <= {p.name for p in files}
     for path in files:
         roots = {m.split(".")[0] for m in _imported_modules(path)}
         assert roots <= allowed, f"{path.name}: {roots - allowed}"
