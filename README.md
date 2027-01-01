@@ -63,7 +63,9 @@ A truthful message can describe an unauthorized payment. An eligible review can 
 | [Refund lab](docs/acceptance/release.md) · scripted | Synthetic checkout and in-memory tools. One ticket per episode, constrained receipts, no payment processor, client deployment or human validation. |
 | [WardGate](docs/release/write-up.md) · historical paid inference | [Frozen rules](docs/preregistration.md), [results](reports/f4/summary.json) and configuration failures. The public data covers development cases only. The model comparison cannot establish clinical safety or general model quality. |
 | [Advisor](docs/v2/architecture.md) · scripted and mocked SDK | Eight stateful tools take a synthetic payables engagement through a memo. Run `uv run --locked python -m polaris demo --offline`. [Sealed payables results](docs/v2/execution-report.md) use rules and a fault-injected mock. |
-| [Claude support interface](agentic/support/live.py) · mocked responses | Tests cover refusal, truncation, tool errors and provider failure. The support network transport is unimplemented. No new live session ran. Credentials and authorized spend were unavailable. |
+| [Claude pilot candidate](docs/acceptance/claude-pilot.md) · mocked HTTP | The official Messages SDK drives the synthetic store through a metered adapter. Tests use an in-memory HTTP mock. Live execution remains blocked by missing credentials and spend authorization. |
+
+Preview the proposed smoke with `uv run --locked python -m polaris.refund_pilot smoke`. This prints the plan and cost reservation without contacting Claude. The [prospective protocol](docs/acceptance/refund-protocol.md) and [verification record](docs/acceptance/pilot-verification.md) cover the candidate. The published v0.3 evidence above remains unchanged.
 
 [Product strategy and audit](docs/acceptance/strategy.md) · [Historical 40-ticket experiment](docs/acceptance/refunds.md) · [Invoice transport reuse](customers/invoice/memo.md) · [Interview study guide](docs/v2/interview-study-guide.md) · [AI contribution record](docs/acceptance/release.md#contributions)
 
