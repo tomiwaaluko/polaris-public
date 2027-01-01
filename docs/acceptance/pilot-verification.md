@@ -1,6 +1,6 @@
 # Claude refund pilot · claims and verification
 
-Review branch `rd/claude-refund-transport` starts at public main and v0.3.0, `02bd55b2e1d8b5b12c61fe0cd63a3d1ce9eb15d8`. It includes implementation `eb6393e` and review corrections `70e9f0a`. This is local candidate evidence. Hosted CI for v0.3 applies only to that release. No candidate publication or merge.
+The [pilot changes](https://github.com/tomiwaaluko/polaris-public/compare/v0.3.0...7339899) build on v0.3.0 (`02bd55b`). Implementation `eb6393e` and review corrections `70e9f0a` preceded the protocol at `7049478` and the live evidence at `7339899`.
 
 ## Claims matrix
 
@@ -18,7 +18,7 @@ Review branch `rd/claude-refund-transport` starts at public main and v0.3.0, `02
 
 ## Live follow-up verification
 
-The [results](live-results.md) retain the original Advisor design defect and the operator-authorized exception. All three sessions are spent. The following checks ran offline in the locked Windows environment with the agent group installed. No hosted CI is claimed for this branch.
+The [results](live-results.md) retain the original Advisor design defect and the operator-authorized exception. All three sessions are spent. The following checks ran offline in the locked Windows environment with the agent group installed. See [hosted checks on main](https://github.com/tomiwaaluko/polaris-public/actions/workflows/ci.yml?query=branch%3Amain) for the status of each push. Hosted jobs run offline and do not repeat inference.
 
 ```text
 python -m pytest -q tests/test_support_live_evidence.py   3 passed in 3.83s
@@ -79,6 +79,6 @@ The owner directed scope and safeguards. Codex GPT-6.3 Astra implemented and int
 * Evaluation review led to checkout-derived request wording, source-bound approval, sanitized message categories, a substantive smoke gate and matched-pair accounting. Recheck found a malformed call could satisfy the missing-confirmation test and provider failures could create transitions. The orchestrator corrected both in `70e9f0a` and added regressions. The last fixes have local test coverage, without an additional independent audit.
 * Accept only the exact configured model. The transport deliberately holds funds on another model identifier. Remaining assumptions include trusted local code and operator state, conservative framing estimates, silent escalations allowed by the v0.3 grader and closed-vocabulary factuality. Arbitrary model text is discarded from release evidence.
 
-## Integration
+## Reproduction
 
-Review `git diff public/main...rd/claude-refund-transport` in this repository. Integrate the branch as a unit after review. Keep the v0.3 tag, report and demo unchanged. The [handoff](claude-pilot.md) gives future operator commands and the [protocol](refund-protocol.md) fixes measurement and decision rules. No need to postpone an application for a live run.
+The v0.3 tag, report and demo are unchanged. The [handoff](claude-pilot.md) documents the original procedure and the [protocol](refund-protocol.md) fixes measurement and decision rules. To check the live evidence without spending, run `uv run --locked --group agent pytest -q tests/test_support_live_evidence.py`.
