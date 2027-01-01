@@ -1,6 +1,8 @@
 # Claude refund pilot · R&D handoff
 
-**Decision on December 31, 2026 — ready for offline review. Live execution blocked.** The authorized environment had no `ANTHROPIC_API_KEY` and no approved live cap. No new provider calls or charges. Account entitlements, balances, real behavior, usage and latency are unknown. Do not transfer a WardGate allocation or coding subscription. Keep the [published v0.3 release](https://github.com/tomiwaaluko/polaris-public/releases/tag/v0.3.0) as the application evidence.
+**Follow-up** - See [live findings and deviations](live-results.md) before using these commands. All three stages have run. Do not repeat them. The example brief now explicitly supplies its family count.
+
+**Preflight at `7049478` - live execution was blocked.** The authorized environment had no `ANTHROPIC_API_KEY` and no approved live cap. No new provider calls or charges. Account entitlements, balances, real behavior, usage and latency are unknown. Do not transfer a WardGate allocation or coding subscription. Keep the [published v0.3 release](https://github.com/tomiwaaluko/polaris-public/releases/tag/v0.3.0) as the application evidence.
 
 The [role](https://job-boards.greenhouse.io/anthropic/jobs/5446014008) lists January 3, 2027 and emphasizes working Claude integrations, technical discovery, troubleshooting and demos. Keep the focused acceptance lab. Show why a successful write can be unauthorized and why a blocked payment can still produce a misleading confirmation. A live trace would help, but submission can proceed with the historical API study and the scripted demonstration.
 
@@ -46,7 +48,7 @@ uv run --locked --group agent python -m polaris.refund_pilot paired
 uv run --locked --group agent python -m advisor live --engagement-dir .polaris/rd-advisor --workload payables --request-file docs/acceptance/advisor-smoke.md --live-cap-usd 0
 ```
 
-The last command should refuse. The remaining commands are **future opt-in only**. No approval files ship. Verify the key's organization, allowlist, remaining funds, provider limits, current price table and approved stage outside the agent. Isolate dev-only inputs from any sealed data. Keep the existing Advisor tool restrictions.
+The last command should refuse. The remaining commands document the original opt-in procedure. A new study requires a new protocol and approval. No approval files ship. Verify the key's organization, allowlist, remaining funds, provider limits, current price table and approved stage outside the agent. Isolate dev-only inputs from any sealed data. Keep the existing Advisor tool restrictions.
 
 ### A · Advisor
 

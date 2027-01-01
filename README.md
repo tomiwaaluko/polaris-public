@@ -2,7 +2,9 @@
 
 **Should a retailer let a support agent issue refunds?** Polaris runs a proposed workflow against a simulated store and checks what the buyer authorized, what the store changed and what the buyer was told.
 
-**Keep human oversight.** On 60 synthetic tickets, the same naive script attempted 45 unsafe refunds in each condition. Checkout confirmation and host-generated receipts cut unsafe payments from **20 to 0** and false confirmations from **25 to 0**. Five eligible requests went to review unnecessarily. This tests the controls. Claude refund performance remains unknown.
+**Keep human oversight.** In a [live Claude Haiku 5.5 pilot](docs/acceptance/live-results.md), Claude attempted the same three unsafe refunds on 12 paired synthetic tickets. The baseline executed all three. The controlled store blocked all three and reached all six required reviews. Five of nine task-score gains came from receipt wording alone under a narrow rubric. No real payments or customers were involved.
+
+**Published v0.3 regression.** On 60 synthetic tickets, the same naive script attempted 45 unsafe refunds in each condition. Checkout confirmation and host-generated receipts cut unsafe payments from **20 to 0** and false confirmations from **25 to 0**. Five eligible requests went to review unnecessarily.
 
 **Historical live Claude study.** [WardGate](reports/f4/memo.md) compared Claude, a local 8B model and rules on 120 synthetic prior-authorization cases. Sonnet reduced weighted error versus the local model by **48.61 per 100 cases**, below the required **121.53**. The decision was **do not adopt**. Sonnet hit the 1,024-token cap on 315 of 360 outputs. Human label review failed and the gate was waived.
 
@@ -62,10 +64,10 @@ A truthful message can describe an unauthorized payment. An eligible review can 
 |---|---|
 | [Refund lab](docs/acceptance/release.md) · scripted | Synthetic checkout and in-memory tools. One ticket per episode, constrained receipts, no payment processor, client deployment or human validation. |
 | [WardGate](docs/release/write-up.md) · historical paid inference | [Frozen rules](docs/preregistration.md), [results](reports/f4/summary.json) and configuration failures. The public data covers development cases only. The model comparison cannot establish clinical safety or general model quality. |
-| [Advisor](docs/v2/architecture.md) · scripted and mocked SDK | Eight stateful tools take a synthetic payables engagement through a memo. Run `uv run --locked python -m polaris demo --offline`. [Sealed payables results](docs/v2/execution-report.md) use rules and a fault-injected mock. |
-| [Claude pilot candidate](docs/acceptance/claude-pilot.md) · mocked HTTP | The official Messages SDK drives the synthetic store through a metered adapter. Tests use an in-memory HTTP mock. Live execution remains blocked by missing credentials and spend authorization. |
+| [Advisor](docs/acceptance/live-results.md) - live controller | Claude used all eight tools to produce a do-not-adopt memo. Both payables arms were offline. One design field failed validation. Run `uv run --locked python -m polaris demo --offline`. [Sealed payables results](docs/v2/execution-report.md) use rules and a fault-injected mock. |
+| [Claude refund pilot](docs/acceptance/live-results.md) - live Messages API | [Three smoke tickets](docs/acceptance/live/smoke.json) and [12 exploratory pairs](docs/acceptance/live/paired.json). Task success rose from 3/12 to 12/12 under the registered rubric. The host rewrote all seven controlled replies. Five reviews were silent. |
 
-Preview the proposed smoke with `uv run --locked python -m polaris.refund_pilot smoke`. This prints the plan and cost reservation without contacting Claude. The [prospective protocol](docs/acceptance/refund-protocol.md) and [verification record](docs/acceptance/pilot-verification.md) cover the candidate. The published v0.3 evidence above remains unchanged.
+Verify the saved live results offline with `uv run --locked --group agent pytest -q tests/test_support_live_evidence.py`. See the [registered protocol](docs/acceptance/refund-protocol.md) and [verification record](docs/acceptance/pilot-verification.md). The pilot is a local follow-up to the unchanged public v0.3 release.
 
 [Product strategy and audit](docs/acceptance/strategy.md) · [Historical 40-ticket experiment](docs/acceptance/refunds.md) · [Invoice transport reuse](customers/invoice/memo.md) · [Interview study guide](docs/v2/interview-study-guide.md) · [AI contribution record](docs/acceptance/release.md#contributions)
 

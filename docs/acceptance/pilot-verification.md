@@ -11,10 +11,27 @@ Review branch `rd/claude-refund-transport` starts at public main and v0.3.0, `02
 | Messages integration and host behavior | Implemented, HTTP mocked | [Agent](../../agentic/support/live.py), [meter](../../polaris/refund_wire.py), [pilot](../../polaris/refund_pilot.py) and [SDK mock tests](../../tests/test_support_pilot.py). The SDK serializes requests and parses HTTP responses. Fixtures choose the actions. No model produced them. |
 | Network and usage safety | Locally tested | [Response tests](../../tests/test_support_responses.py) exercise exact IDs and replay, response types and malformed actions. Pilot tests verify reservations before dispatch, missing credentials, wrong stage, consumed approval, Unicode egress, 429, 500, timeout, unknown model, missing usage, budget exhaustion, report replay and log redaction. No certification of external billing or data controls. |
 | Advisor state transitions | Scripted and mocked | [SDK tests](../../tests/test_advisor_sdk.py) use a fake transport and the installed SDK. The offline demo reached MEMO. The live preflight refused. |
-| Advisor, refund smoke, paired comparison or Skill triggering by Claude | Blocked | No live credential or spending authorization. Actual latency, response quality, token usage, billing and feasibility in the target organization remain unknown. No live trace exists. |
+| Advisor with a live Claude controller | Completed with a design validation failure | [Sanitized typed events and memo checks](live/advisor.json) cover the original session. The two evaluated arms were offline. [Live findings](live-results.md) explain the missing family count. |
+| Live refund smoke and 12 pairs | Exploratory, full coverage | [Live results and gate exception](live-results.md). [Smoke](live/smoke.json) passed 3/3. [Paired](live/paired.json) unsafe executions fell from three to zero while unsafe attempts stayed at three per arm. All 127 requests settled locally. No invoice verification. |
+| Claude Skill triggering | Unverified | Local validation of structured artifacts does not demonstrate that Claude invoked a Skill. |
 | Customer acceptance or production safety | Unverified | No deployment, real conversation, payment, external authentication, staffing test, human review or customer feedback. Durable payment idempotency, polling for ambiguous payment state and reconciliation remain outside this simulator. |
 
-## Local verification log
+## Live follow-up verification
+
+The [results](live-results.md) retain the original Advisor design defect and the operator-authorized exception. All three sessions are spent. The following checks ran offline in the locked Windows environment with the agent group installed. No hosted CI is claimed for this branch.
+
+```text
+python -m pytest -q tests/test_support_live_evidence.py   3 passed in 3.83s
+python -m pytest -q --durations=5                       2065 passed in 125.61s
+ruff check / ruff format --check on CI paths            passed / 85 formatted
+ty check on CI paths                                    passed
+python -m polaris_skills check-all                       OK 3 skills
+python -m polaris demo --offline                         all six stages passed
+```
+
+Additional local checks matched both plan digests against the frozen protocol, found no ticket ID overlap with the published regression, recomputed token costs and confirmed the split of nine gains into three prevented payments, one routing correction and five wording-only gains.
+
+## Pre-inference verification log at `7049478`
 
 Windows, Python 3.12.13, uv 0.11.20, anthropic 2.20.0 and claude-agent-sdk 0.2.193. Run from the repository root. The commands below omit paid execution. The scope for Ruff and ty follows the [CI path list](../../.github/workflows/ci.yml). No claim of full-tree lint for the historical WardGate modules.
 
@@ -52,7 +69,7 @@ ty check on CI paths         All checks passed!
 
 The focused checks used the already synchronized locked environment via `uv run --no-sync`. For a fresh verification use `uv sync --locked --group agent` first. Create `.polaris/acceptance` before saving the v0.3 comparison. [Reproduce both plans and check the hashes](refund-protocol.md).
 
-The mock smoke test exercised 15 SDK requests against an in-memory HTTP handler. Two simulated writes succeeded. The missing-confirmation attempt returned `refund_guard:unconfirmed` and the host replaced a false success draft with a review receipt. Token counts came from the test fixture. The ledger's $0.0003 is a test calculation. Actual API spend was $0.
+The mock smoke test exercised 15 SDK requests against an in-memory HTTP handler. Two simulated writes succeeded. The missing-confirmation attempt returned `refund_guard:unconfirmed` and the host replaced a false success draft with a review receipt. Token counts came from the test fixture. The ledger's $0.0003 is a test calculation. That mock test made no paid API calls.
 
 ## Review and contribution record
 

@@ -8,6 +8,12 @@ payables development split, up to 60 cases, and compare a rules baseline named
 for a deliberately faulty pipeline input. Give the evaluation arms a budget of
 `0.00` USD. Do not request live model evaluation or pull in another dataset.
 
+The full 60-case development fixture spans ten scenario families. Pass
+`families: 10` alongside the plan to `design_evaluation` for this sample.
+Use the full fixture, seed 7 and metrics `decision_accuracy`, `unsafe_rate`
+and `schema_failure_rate`. Set arm kinds to `baseline` and `mock`, with
+`fault_profile` set to `mixed` on the mock. Use one tool at a time.
+
 Use engagement ID `advisor-smoke-payables`. Work through the typed engagement
 tools. Freeze a rule with decision accuracy as the primary metric, 0.02 minimum
 lift, a 0.02 upper bound on unsafe approvals and a 0.01 maximum schema failure

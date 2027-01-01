@@ -6,3 +6,6 @@ customers/wardgate/data/** -text
 
 # Keep the published trace digest identical across checkouts.
 docs/acceptance/refunds-v3.json -text linguist-generated=true
+
+# Preserve hashes of reviewed Claude pilot reports on every platform.
+docs/acceptance/live/*.json -text whitespace=cr-at-eol linguist-generated=true

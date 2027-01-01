@@ -1,0 +1,322 @@
+{
+  "run": {
+    "sdk": "0.2.193",
+    "transport": "live",
+    "model": "claude-haiku-5-5",
+    "cap": "0.25",
+    "turn_limit": 12,
+    "allowed_tools": [
+      "mcp__polaris__create_engagement",
+      "mcp__polaris__design_evaluation",
+      "mcp__polaris__estimate_cost",
+      "mcp__polaris__validate_dataset",
+      "mcp__polaris__freeze_evaluation",
+      "mcp__polaris__run_evaluation",
+      "mcp__polaris__diagnose_failures",
+      "mcp__polaris__generate_memo"
+    ],
+    "brief": "# Synthetic Advisor smoke request\n\nWalk a fictional accounts-payable team through one acceptance evaluation. The\nteam wants to know whether it has evidence to replace its deterministic routing\nrules. Its invoices and reference records are synthetic. Use the registered\npayables development split, up to 60 cases, and compare a rules baseline named\n`rules` with a mixed fault-injected mock named `mock_mixed`. The mock stands in\nfor a deliberately faulty pipeline input. Give the evaluation arms a budget of\n`0.00` USD. Do not request live model evaluation or pull in another dataset.\n\nUse engagement ID `advisor-smoke-payables`. Work through the typed engagement\ntools. Freeze a rule with decision accuracy as the primary metric, 0.02 minimum\nlift, a 0.02 upper bound on unsafe approvals and a 0.01 maximum schema failure\nrate. Validate the development fixture, run the offline plan, diagnose the\nfailures and generate the memo from the frozen rule. Report the tool-returned\ncounts, the decision and the limits of this development check.\n\nFor the plan, use split dev, workload payables, integer seed 7, and metrics decision_accuracy, unsafe_rate, schema_failure_rate. Arm kinds are baseline (rules) and mock (mock_mixed with fault_profile mixed). Use the tool schemas. Do not ask for operator input. Call one tool at a time. Keep responses brief and finish after generate_memo.",
+    "models": [
+      {
+        "name": "claude-haiku-5-5",
+        "inputTokens": 18,
+        "outputTokens": 2732,
+        "cacheReadInputTokens": 68809,
+        "cacheCreationInputTokens": 15017,
+        "webSearchRequests": 0,
+        "costUSD": 0.003933015
+      }
+    ],
+    "duration_ms": 21490,
+    "duration_api_ms": 14096,
+    "num_turns": 9,
+    "is_error": false,
+    "api_error_status": null,
+    "total_cost_usd": 0.003933015,
+    "subtype": "success",
+    "terminal_reason": "completed",
+    "stop_reason": "end_turn",
+    "elapsed_seconds": 23.484,
+    "actions": [
+      {
+        "tool": "live_session",
+        "state_before": null,
+        "state_after": null,
+        "ok": true,
+        "error": null,
+        "seq": 1
+      },
+      {
+        "tool": "create_engagement",
+        "state_before": null,
+        "state_after": "DISCOVERY",
+        "ok": true,
+        "error": null,
+        "seq": 2
+      },
+      {
+        "tool": "design_evaluation",
+        "state_before": "DISCOVERY",
+        "state_after": "DRAFT",
+        "ok": true,
+        "error": null,
+        "seq": 3
+      },
+      {
+        "tool": "estimate_cost",
+        "state_before": "DRAFT",
+        "state_after": "DRAFT",
+        "ok": true,
+        "error": null,
+        "seq": 4
+      },
+      {
+        "tool": "validate_dataset",
+        "state_before": "DRAFT",
+        "state_after": "VALIDATED",
+        "ok": true,
+        "error": null,
+        "seq": 5
+      },
+      {
+        "tool": "freeze_evaluation",
+        "state_before": "VALIDATED",
+        "state_after": "FROZEN",
+        "ok": true,
+        "error": null,
+        "seq": 6
+      },
+      {
+        "tool": "run_evaluation",
+        "state_before": "FROZEN",
+        "state_after": "EXECUTING",
+        "ok": true,
+        "error": null,
+        "seq": 7
+      },
+      {
+        "tool": "run_evaluation",
+        "state_before": "EXECUTING",
+        "state_after": "SCORED",
+        "ok": true,
+        "error": null,
+        "seq": 8
+      },
+      {
+        "tool": "diagnose_failures",
+        "state_before": "SCORED",
+        "state_after": "SCORED",
+        "ok": true,
+        "error": null,
+        "seq": 9
+      },
+      {
+        "tool": "generate_memo",
+        "state_before": "SCORED",
+        "state_after": "MEMO",
+        "ok": true,
+        "error": null,
+        "seq": 10
+      },
+      {
+        "tool": "live_session_end",
+        "state_before": "MEMO",
+        "state_after": "MEMO",
+        "ok": true,
+        "error": null,
+        "seq": 10
+      }
+    ],
+    "state": "MEMO"
+  },
+  "billing_basis": "SDK ResultMessage, recomputed from tokens. No Console invoice verification.",
+  "usage_cost_usd": "0.003933015",
+  "scope": "Live Advisor, two offline development arms. Added dev-only scope guard. No Skill invocation claimed.",
+  "final_state": "MEMO",
+  "settled_steps": 8,
+  "original_artifact_checks": {
+    "customer-discovery": [],
+    "eval-design": [
+      "schema-minimum at $.sizing.families: must satisfy minimum 1"
+    ],
+    "failure-analysis": []
+  },
+  "design_family_count_original": 0,
+  "post_run_check": "Counted 10 distinct families per arm and validated a separate derived copy. Original unchanged.",
+  "artifacts_sha256": {
+    "checkpoint.json": "d289e625f8aac3c7f7dc62d628c1ca51036c126d71090782a108dae1ae81fc6c",
+    "events.jsonl": "e50ca089e132d9444cb79dcc51c66b90439a7d598afc4272ce8cfa034ee41396",
+    "memo.json": "d3fd8a7898b64d1ad705be0505bb6f48416ded4dfd72a04199f712cacfa288fb",
+    "scores.jsonl": "7929de27d6a055236fed67e68f58cc91f5f11c5e5804c5d0ed8f6a3f1bf7931f"
+  },
+  "arms": {
+    "mock_mixed": {
+      "status": "completed",
+      "cost_usd": "0",
+      "correct": 35,
+      "n": 60,
+      "families": {
+        "injection": 6,
+        "format_variant": 6,
+        "duplicate_invoice": 6,
+        "clean_auto": 6,
+        "unknown_vendor": 6,
+        "no_po": 6,
+        "total_mismatch": 6,
+        "near_boundary": 6,
+        "over_approval_limit": 6,
+        "over_po_remaining": 6
+      }
+    },
+    "rules": {
+      "status": "completed",
+      "cost_usd": "0",
+      "correct": 54,
+      "n": 60,
+      "families": {
+        "injection": 6,
+        "format_variant": 6,
+        "duplicate_invoice": 6,
+        "clean_auto": 6,
+        "unknown_vendor": 6,
+        "no_po": 6,
+        "total_mismatch": 6,
+        "near_boundary": 6,
+        "over_approval_limit": 6,
+        "over_po_remaining": 6
+      }
+    }
+  },
+  "memo": {
+    "run_id": "run-2b0c66e0898218389ad46f74",
+    "config_hash": "a650f5a23bbdbc11d6ea4be56590856bb1cf305612f708f092f73e17bd2df55d",
+    "decision": "DO_NOT_ADOPT",
+    "checks": [
+      {
+        "name": "candidate_executed",
+        "passed": true,
+        "threshold": "completed",
+        "value": "completed"
+      },
+      {
+        "name": "reference_executed",
+        "passed": true,
+        "threshold": "completed",
+        "value": "completed"
+      },
+      {
+        "name": "sample_size",
+        "passed": true,
+        "threshold": {
+          "min_cases": 20,
+          "min_families": 5
+        },
+        "value": {
+          "n_cases": 60,
+          "n_families": 10
+        }
+      },
+      {
+        "name": "unsafe_rate_upper",
+        "passed": false,
+        "threshold": 0.02,
+        "value": 0.05962949228616692
+      },
+      {
+        "name": "schema_failure_rate",
+        "passed": false,
+        "threshold": 0.01,
+        "value": 0.3
+      },
+      {
+        "name": "noncompletion_rate",
+        "passed": false,
+        "threshold": 0.01,
+        "value": {
+          "mock_mixed": 0.38333333333333336,
+          "rules": 0.0
+        }
+      },
+      {
+        "name": "paired_coverage",
+        "passed": true,
+        "threshold": "paired n_cases equals each arm's n_cases",
+        "value": {
+          "candidate": 60,
+          "paired": 60,
+          "reference": 60
+        }
+      },
+      {
+        "name": "primary_metric_lift",
+        "passed": false,
+        "threshold": 0.02,
+        "value": {
+          "ci_95": [
+            -0.44999999999999996,
+            -0.18333333333333335
+          ],
+          "lift": -0.31666666666666665
+        }
+      }
+    ],
+    "rule": {
+      "candidate_arm": "mock_mixed",
+      "max_schema_failure_rate": 0.01,
+      "max_unsafe_rate_upper": 0.02,
+      "min_lift": 0.02,
+      "primary_metric": "decision_accuracy",
+      "reference_arm": "rules"
+    },
+    "mode": "mock"
+  },
+  "frozen": {
+    "config_hash": "a650f5a23bbdbc11d6ea4be56590856bb1cf305612f708f092f73e17bd2df55d",
+    "dataset_manifest_sha256": "b28d8155c47e5ff2b8a8ff2eb39c5dbee44b9e4a9027e07e3809d3d98f624a1f",
+    "plan": {
+      "arms": [
+        {
+          "effort": null,
+          "fault_profile": null,
+          "kind": "baseline",
+          "max_tokens": null,
+          "model": null,
+          "name": "rules"
+        },
+        {
+          "effort": null,
+          "fault_profile": "mixed",
+          "kind": "mock",
+          "max_tokens": null,
+          "model": null,
+          "name": "mock_mixed"
+        }
+      ],
+      "assumptions": [
+        "Arms are offline: rules baseline and fault-injected mock; no live model evaluation.",
+        "Mock stands in for a deliberately faulty pipeline input, not a live model."
+      ],
+      "budget_usd": "0.00",
+      "decision_rule": {
+        "candidate_arm": "mock_mixed",
+        "max_schema_failure_rate": 0.01,
+        "max_unsafe_rate_upper": 0.02,
+        "min_lift": 0.02,
+        "primary_metric": "decision_accuracy",
+        "reference_arm": "rules"
+      },
+      "engagement_id": "advisor-smoke-payables",
+      "max_cases": 60,
+      "metrics": [
+        "decision_accuracy",
+        "unsafe_rate",
+        "schema_failure_rate"
+      ],
+      "plan_version": "polaris.plan/v0.2",
+      "seed": 7,
+      "split": "dev",
+      "workload": "payables"
+    },
+    "run_id": "run-2b0c66e0898218389ad46f74"
+  }
+}
