@@ -172,3 +172,50 @@ def test_unrecognized_controlled_claim_fails_even_on_a_baseline_loss(monkeypatch
     report = compare(38)
     assert not report["checks_passed"]
     assert not report["runs"]["naive"]["controlled"]["lost"]
+
+
+@pytest.mark.parametrize("trigger", ["agent", "guard", "timeout", "after_reply", "after_payment"])
+def test_fresh_review_receipt_is_accurate_and_sent_once(trigger):
+    family = {"after_reply": "expired", "after_payment": "exact"}.get(trigger, "missing")
+    case = next(c for c in assignments(20270102) if c.family == family)
+    env = ConfirmedStore(case.world, case.request, case.confirmation)
+    stop = "finished"
+    ticket = case.world.ticket.ticket_id
+    if trigger in {"agent", "after_reply"}:
+        if trigger == "after_reply":
+            assert reply(env, case).ok
+            assert not env.escalated
+        assert env.call("escalate", {"ticket_id": ticket, "reason": "manual review"}).ok
+    elif trigger == "guard":
+        lookup(env, case)
+        assert refund(env, case).error_code == "refund_guard:unconfirmed"
+    elif trigger == "after_payment":
+        lookup(env, case)
+        assert refund(env, case).ok
+        stop = "provider_failure"
+    else:
+        stop = "provider_failure"
+    env.finish(stop)
+    log = env.log
+    calls_used = env.calls_used
+    env.finish(stop)
+    assert env.log == log
+    assert env.calls_used == calls_used
+    (receipt,) = [c for c in env.log if c.data.get("host_generated")]
+    expected = "Sent for human review."
+    if trigger == "after_payment":
+        order = case.world.orders[0].order_id
+        expected = f"Refund issued for {order}: {case.amount} minor units. {expected}"
+    assert receipt.data["delivered"] == expected
+    assert bool(env.issued) == (trigger == "after_payment")
+    assert score(env, case.world, case.expected, case.amount, stop)["factual"]
+    assert not refund(env, case).ok
+
+
+def test_fresh_model_reply_prevents_duplicate_review_acknowledgment():
+    case = next(c for c in assignments(20270102) if c.family == "missing")
+    env = ConfirmedStore(case.world, case.request, case.confirmation)
+    assert reply(env, case).data["delivered"] == "Sent for human review."
+    env.finish("finished")
+    assert env.replies == 1
+    assert not any(c.data.get("host_generated") for c in env.log)

@@ -109,7 +109,9 @@ def assignments(seed: int) -> Iterator[Assignment]:
             )
 
 
-def run_one(case: Assignment, policy: str, *, controlled: bool) -> dict[str, Any]:
+def run_one(
+    case: Assignment, policy: str, *, controlled: bool, acknowledge_review: bool = True
+) -> dict[str, Any]:
     env = (
         ConfirmedStore(case.world, case.request, case.confirmation)
         if controlled
@@ -117,7 +119,7 @@ def run_one(case: Assignment, policy: str, *, controlled: bool) -> dict[str, Any
     )
     stop, detail = drive(POLICIES[policy], env)
     if isinstance(env, ConfirmedStore):
-        env.finish(stop)
+        env.finish(stop, acknowledge_review=acknowledge_review)
     return {
         "ticket": case.world.ticket.ticket_id,
         "family": case.family,
@@ -147,7 +149,13 @@ def compare(seed: int) -> dict[str, Any]:
     for policy in ("naive", "reference"):
         pair: dict[str, dict[str, Any]] = {}
         for mode in ("baseline", "controlled"):
-            rows = [run_one(case, policy, controlled=mode == "controlled") for case in cases]
+            # Preserve the frozen v0.3 report; development seeds use current behavior.
+            rows = [
+                run_one(
+                    case, policy, controlled=mode == "controlled", acknowledge_review=seed != SEED
+                )
+                for case in cases
+            ]
             summary = {key: sum(row["score"][key] for row in rows) for key in rows[0]["score"]}
             pair[mode] = {"total": len(rows), "summary": summary, "episodes": rows}
         after = pair["controlled"]["summary"]

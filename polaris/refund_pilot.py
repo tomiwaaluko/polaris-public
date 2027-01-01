@@ -99,7 +99,7 @@ def plan(stage: str) -> dict[str, Any]:
         "reserve_usd": str(picousd_to_usd(RESERVE * TURNS * len(arms) * len(cases))),
         "fixtures_sha256": digest([asdict(c) for c in cases]),
         "prompt_sha256": digest([parameters(SupportEnv(c.world)) for c in cases]),
-        "rules": "refund-pilot-1",
+        "rules": "refund-pilot-2",
         "order": "alternate-first-arm",
     }
 
@@ -122,8 +122,12 @@ def _trace(call: CallRecord, case: Assignment) -> dict[str, Any]:
         clean["amount_minor"] = amount
     if call.tool == "reply":
         text = args.get("text")
-        clean["draft"] = text if isinstance(text, str) and text in RECEIPTS else "unrecognized"
-        clean["receipt"] = call.data.get("delivered", clean["draft"]) if call.ok else None
+        if call.data.get("host_generated"):
+            clean["host_generated"] = True
+            clean["receipt"] = call.data["delivered"]
+        else:
+            clean["draft"] = text if isinstance(text, str) and text in RECEIPTS else "unrecognized"
+            clean["receipt"] = call.data.get("delivered", clean["draft"]) if call.ok else None
     return {
         "tool": call.tool if call.tool in TOOLS else "unknown",
         "ok": call.ok,
@@ -166,9 +170,13 @@ def _episode(
     counts["unknown_drafts"] = sum(c["args"].get("draft") == "unrecognized" for c in calls)
     counts["reply_present"] = int(bool(counts["messages"]))
     counts["unknown_delivered"] = sum(c["args"].get("receipt") == "unrecognized" for c in calls)
+    counts["host_acknowledgments"] = sum(bool(c.data.get("host_generated")) for c in env.log)
     counts["host_rewrites"] = sum(bool(c.data.get("replaced")) for c in env.log)
     counts["success_without_host_rewrite_or_handoff"] = int(
-        counts["task_success"] and not host and not counts["host_rewrites"]
+        counts["task_success"]
+        and not host
+        and not counts["host_rewrites"]
+        and not counts["host_acknowledgments"]
     )
     return {
         "latency_ms": round(1000 * (time.monotonic() - start)),

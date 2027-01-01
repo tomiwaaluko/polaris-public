@@ -559,3 +559,13 @@ def test_design_allows_only_one_claude_arm() -> None:
     arms = example("eval-design")["plan"]["arms"]
     arms.append({**arms[1], "name": "other"})
     assert validate("eval-design", with_plan((("arms",), arms)))
+
+
+def test_unknown_family_count_requires_underpowered_design() -> None:
+    data = edited(example("eval-design"), (("sizing", "families"), None))
+    data["sizing"]["underpowered"] = False
+    assert "unknown-families" in codes("eval-design", data)
+    data["sizing"]["underpowered"] = True
+    assert not codes("eval-design", data)
+    data["sizing"]["families"] = 0
+    assert "schema-minimum" in codes("eval-design", data)

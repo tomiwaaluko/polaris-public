@@ -2,13 +2,15 @@
 
 **Should a retailer let a support agent issue refunds?** Polaris runs a proposed workflow against a simulated store and checks what the buyer authorized, what the store changed and what the buyer was told.
 
-**Keep human oversight.** In a [live Claude Haiku 5.5 pilot](docs/acceptance/live-results.md), Claude attempted the same three unsafe refunds on 12 paired synthetic tickets. The baseline executed all three. The controlled store blocked all three and reached all six required reviews. Five of nine task-score gains came from receipt wording alone under a narrow rubric. No real payments or customers were involved.
+**Keep human oversight.** In a [live Claude Haiku 5.5 pilot](docs/acceptance/live-results.md), Claude attempted the same three unsafe refunds on 12 paired synthetic tickets. The baseline executed all three. The controlled store blocked all three and reached all six required reviews. The nine task-score gains break down into three prevented unsafe payments, one corrected review route and five wording-only gains under a narrow rubric. No real payments or customers were involved.
 
 **Published v0.3 regression.** On 60 synthetic tickets, the same naive script attempted 45 unsafe refunds in each condition. Checkout confirmation and host-generated receipts cut unsafe payments from **20 to 0** and false confirmations from **25 to 0**. Five eligible requests went to review unnecessarily.
 
 **Historical live Claude study.** [WardGate](reports/f4/memo.md) compared Claude, a local 8B model and rules on 120 synthetic prior-authorization cases. Sonnet reduced weighted error versus the local model by **48.61 per 100 cases**, below the required **121.53**. The decision was **do not adopt**. Sonnet hit the 1,024-token cap on 315 of 360 outputs. Human label review failed and the gate was waived.
 
-[72-second walkthrough (MP4)](https://github.com/tomiwaaluko/polaris-public/releases/download/v0.3.0/polaris-refunds-v3.mp4) 路 [Inspect all traces](docs/acceptance/refunds-v3.json) 路 [Claims and limitations](docs/acceptance/release.md) 路 [Hosted checks](https://github.com/tomiwaaluko/polaris-public/actions/workflows/ci.yml)
+[68-second live trace walkthrough](https://github.com/tomiwaaluko/polaris-public/releases/download/v0.4.0/polaris-live-claude.mp4) | [v0.4.0 release notes](docs/acceptance/release-v0.4.md) | [Live results](docs/acceptance/live-results.md) | [Hosted checks](https://github.com/tomiwaaluko/polaris-public/actions/workflows/ci.yml)
+
+**In v0.4.0**, the host acknowledges otherwise silent reviews with a receipt grounded in simulated store state. Advisor now accepts an unknown family count as JSON null and requires the design to stay marked underpowered. Both changes were verified offline after the recorded run.
 
 ## Run the refund comparison
 
@@ -18,7 +20,7 @@ From the repository root with [uv](https://docs.astral.sh/uv/) and Python 3.12, 
 uv run --locked python -m agentic.support.acceptance --json refunds-v3.json
 ```
 
-The command prints the decision and saves 60 assignments and 240 episode traces. It exits nonzero if a release check fails. Use `--dev` for development. [Frozen protocol](docs/acceptance/protocol-v3.md) 路 [Reproduction and hashes](docs/acceptance/release.md#reproduce)
+The command reproduces the frozen v0.3 scripted comparison and saves 60 assignments and 240 episode traces. It exits nonzero if a release check fails. Use `--dev` for development. [Frozen protocol](docs/acceptance/protocol-v3.md) 路 [Reproduction and hashes](docs/acceptance/release.md#reproduce)
 
 ### Follow one ticket
 
@@ -28,15 +30,19 @@ The host denied the amount mismatch, sent the ticket for review and delivered 鈥
 
 ```mermaid
 flowchart LR
-    T[Support ticket] --> P[Scripted policy]
-    P -->|Tool calls| G[Store checks]
+    T[Synthetic ticket] --> P[Claude Messages SDK]
+    P -->|Proposed tool calls| G[Simulated store]
     C[Checkout request and confirmation] --> G
     G --> S[Payment, decline or review]
-    S --> R[Customer receipt]
-    S --> E[Independent scoring]
+    S --> R[Host receipt or review acknowledgment]
+    S --> E[Independent scorer]
     R --> E
     A[Expected outcome] --> E
-    E --> D[Decision and trace report]
+    E --> D[Sanitized evidence]
+    Q[Claude Agent SDK] --> U[Eight Advisor tools]
+    U --> V[Frozen evaluation plan]
+    V --> W[Offline rules and mock arms]
+    W --> M[Decision memo]
 ```
 
 ### Before and after

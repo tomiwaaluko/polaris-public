@@ -17,6 +17,37 @@ The design omitted a family count, which the tool recorded as zero and the
 validator rejected. The score rows confirmed ten families after the fact.
 Keep that original validation failure visible when describing the workflow.
 
+## Applied AI interview prompts for v0.4
+
+- **What would you show a customer first?** Open TCK-67842 in both arms. Read the
+  checkout requirement, attempted amount and recorded store effect. Explain the
+  release follow-up using a fresh fixture with a host-generated acknowledgment.
+- **Where does authority live?** The model proposes an action. ConfirmedStore
+  binds the signed-in requester, ticket, order and amount to matching checkout
+  events. Existing ownership, balance and eligibility checks also apply. Review
+  closes the write path. Finalization can acknowledge review without spending an
+  agent tool call or issuing a second payment.
+- **Why was it silent before?** Review state and reply delivery were separate.
+  Repeated escalation can fail after the host opens review. The old rubric
+  allowed silent reviews, so it didn't catch this experience. The new receipt
+  uses only verified state and preserves the acknowledged amount if a write
+  already happened. Repeated finalization leaves a single review acknowledgment.
+- **How do you prevent an over-budget run?** Reserve conservative per-call cost
+  before dispatch, reconcile provider tokens after response and hold an ambiguous
+  call's reservation. Inference stays inside the synthetic workload. Advisor has
+  a different boundary: the Agent SDK estimates cost and can exceed its threshold.
+- **What did the experiment isolate?** The host intervention bundled checkout
+  checks, review routing and receipts. Three unsafe writes were prevented and one
+  routing error corrected. Five gains reflect a narrow wording rule. Twelve
+  pairs over familiar templates and a single repeat limit generalization.
+- **How would you assess go-live readiness?** Ask the customer about confirmation
+  UX and escalation staffing. Define acknowledgment latency and review quality.
+  Preregister a new evaluation, review labels with humans and check payment
+  idempotency and reconciliation before any real deployment.
+- **What did you personally do?** Describe decisions and work you actually
+  performed. Use the release contribution record for AI implementation, execution
+  and verification. Avoid claiming personal authorship of AI-generated code.
+
 This is a guide to understanding the project well enough to explain and defend it. It
 covers what was built, why, how to check it, and where it is weak. It is study material,
 not answers to any application question. Where the guide says "the agents built X", that

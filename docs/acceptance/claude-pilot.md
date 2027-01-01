@@ -1,6 +1,6 @@
 # Claude refund pilot · R&D handoff
 
-**Follow-up** - See [live findings and deviations](live-results.md) before using these commands. All three stages have run. Do not repeat them. The example brief now explicitly supplies its family count.
+**Follow-up** - See [live findings and deviations](live-results.md) before using these commands. All three stages ran at commit 7049478. Use that revision to reproduce the historical plan digests offline. Current checkout plans have a new identifier and require a new prospective protocol and separate authorization before paid execution. The example brief now explicitly supplies its family count.
 
 **Preflight at `7049478` - live execution was blocked.** The authorized environment had no `ANTHROPIC_API_KEY` and no approved live cap. No new provider calls or charges. Account entitlements, balances, real behavior, usage and latency are unknown. Do not transfer a WardGate allocation or coding subscription. Keep the [published v0.3 release](https://github.com/tomiwaaluko/polaris-public/releases/tag/v0.3.0) as the application evidence.
 

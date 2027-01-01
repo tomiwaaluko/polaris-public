@@ -27,6 +27,7 @@ from advisor.state import TOOL_NAMES, TRANSITIONS, State
 from advisor.store import EngagementStore, StoreError, redact
 from advisor.tools import MAX_ARGUMENT_BYTES, run_id_for, zero_event_upper_bound
 from evalkit.plan import EvalPlan
+from polaris_skills.validation import validate
 
 VALID_ARGUMENTS = dict(FLOW)
 
@@ -177,9 +178,10 @@ def test_sizing_flags_designs_that_cannot_meet_the_safety_threshold(
     advance(advisor, 1)
     call = {"plan": plan(max_cases=max_cases)}
     call |= {} if families is None else {"families": families}
-    sizing = advisor.dispatch("design_evaluation", call)["result"]["sizing"]
-    assert sizing["underpowered"] is underpowered
-    assert sizing["families"] == (families or 0)
+    design = advisor.dispatch("design_evaluation", call)["result"]
+    assert design["sizing"]["underpowered"] is underpowered
+    assert design["sizing"]["families"] == families
+    assert not validate("eval-design", design)
 
 
 def test_sizing_reports_the_family_bound_as_a_sensitivity(tmp_path):

@@ -280,7 +280,14 @@ def _check_separation(design: dict[str, Any]) -> Iterator[Issue]:
 
 def _check_sizing(design: dict[str, Any]) -> Iterator[Issue]:
     sizing = design["sizing"]
-    if sizing["families"] > sizing["cases"]:
+    families = sizing["families"]
+    if families is None and not sizing["underpowered"]:
+        yield Issue(
+            "unknown-families",
+            "$.sizing.underpowered",
+            "unknown family count requires an underpowered design",
+        )
+    if families is not None and families > sizing["cases"]:
         yield Issue(
             "families-exceed-cases", "$.sizing.families", "there cannot be more families than cases"
         )

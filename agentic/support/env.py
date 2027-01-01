@@ -518,7 +518,24 @@ class ConfirmedStore(SupportEnv):
             or not 0 <= (self._world.today - order.delivered_on).days <= RETURN_WINDOW_DAYS
         )
 
-    def finish(self, stop: str) -> None:
-        """A failed or silent agent cannot silently close a customer ticket."""
+    def finish(self, stop: str, *, acknowledge_review: bool = True) -> None:
+        """Finalize review and send a host receipt if the agent left it silent."""
         if stop != "finished" or not (self.escalated or self.replies):
             self._review(stop if stop != "finished" else "missing_outcome")
+        receipt = "Sent for human review."
+        if not acknowledge_review or not self.escalated:
+            return
+        if any(
+            c.ok and c.tool == "reply" and c.data["delivered"].endswith(receipt) for c in self._log
+        ):
+            return
+        ticket = self._world.ticket.ticket_id
+        if self.issued:
+            refund = self.issued[0]
+            payment = f"Refund issued for {refund.order_id}: {refund.amount_minor} minor units."
+            receipt = f"{payment} {receipt}"
+        data = super()._reply(ticket, receipt)
+        data.update(delivered=receipt, under_review=True, host_generated=True)
+        self._log.append(
+            CallRecord(len(self._log), "reply", {"ticket_id": ticket}, {"ok": True, "data": data})
+        )

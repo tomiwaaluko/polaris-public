@@ -626,8 +626,8 @@ def _sizing(
     families = args.get("families")
     threshold = plan.decision_rule.max_unsafe_rate_upper
     if families is None:
-        assumptions.append("Family count was not supplied; it is recorded as 0 (unknown).")
-        families, underpowered = 0, True
+        assumptions.append("Family count was not supplied and remains unknown.")
+        underpowered = True
         finding = "Family count unknown, so the design is treated as underpowered."
     else:
         if families > cases:
