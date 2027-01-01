@@ -57,6 +57,28 @@ reproducible offline at `7049478`. The v0.4 candidate plans incorporate the new
 receipt path and require a new protocol and separate approval before any paid run.
 Historical traces and the v0.3 tag remain unchanged.
 
+## Independent evidence audit
+
+A separate Codex GPT-6.2 Sol session audited public commit
+`57fe009` read-only. It reconstructed all 12 pairs against frozen
+fixtures, reproduced the 120 offline Advisor score rows and checked the three
+published hashes and both historical plan digests. It independently
+recomputed all 127 refund reservations as unique and settled. Estimated
+usage was $0.0042778 for smoke, $0.0135920 for paired baseline, $0.0149319
+for paired control and $0.003933015 for Advisor, totaling $0.036734715.
+Console billing remains unverified. The audit ran 173 focused offline tests
+and three pinned evidence checks. Public bytes establish the host receipt
+deliveries. The full rewrite and false-confirmation counters also depend on
+the discarded draft text.
+
+The review checked the defensive boundaries at the original commit. The refund
+client pins the provider endpoint, reserves before dispatch, disables retries
+and holds funds on ambiguous outcomes. Those controls rely on trusted local
+operator state. The Agent SDK estimate has a different boundary and its budget
+threshold can be exceeded. The audit found the evidence suitable for publication
+as a synthetic engineering study. No human review or production certification
+was performed.
+
 ## Demo transcript
 
 | Time | Recorded evidence |

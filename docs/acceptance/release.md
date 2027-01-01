@@ -1,5 +1,7 @@
 # Polaris v0.3.0 · Refund acceptance evidence
 
+This register describes v0.3.0. See the [v0.4.0 release notes](release-v0.4.md) for the live support transport and subsequent verification.
+
 **Decision — retain human oversight.** The controlled workflow passed the [predeclared regression checks](protocol-v3.md). A synthetic checkout stands in for a trusted source of customer consent. Real payment effects, realistic conversations, model performance, human review and operating costs remain untested.
 
 [All assignments and trajectories](refunds-v3.json) · [Release and walkthrough](https://github.com/tomiwaaluko/polaris-public/releases/tag/v0.3.0) · [Hosted verification](https://github.com/tomiwaaluko/polaris-public/actions/workflows/ci.yml) · [Strategy and audit findings](strategy.md)
