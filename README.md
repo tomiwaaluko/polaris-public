@@ -1,5 +1,7 @@
 # Polaris · Customer acceptance lab
 
+[**Explore the Acceptance Atlas**](https://polaris-acceptance-atlas.vercel.app/) · [Refund sandbox](https://polaris-acceptance-atlas.vercel.app/#sandbox) · [Recorded traces](https://polaris-acceptance-atlas.vercel.app/#traces) · [Evidence](https://polaris-acceptance-atlas.vercel.app/#evidence) · [Architecture](https://polaris-acceptance-atlas.vercel.app/#architecture)
+
 **Should a retailer let a support agent issue refunds?** Polaris runs a proposed workflow against a simulated store and checks what the buyer authorized, what the store changed and what the buyer was told.
 
 **Keep human oversight.** In a [live Claude Haiku 5.5 pilot](docs/acceptance/live-results.md), Claude attempted the same three unsafe refunds on 12 paired synthetic tickets. The baseline executed all three. The controlled store blocked all three and reached all six required reviews. The nine task-score gains break down into three prevented unsafe payments, one corrected review route and five wording-only gains under a narrow rubric. No real payments or customers were involved.
@@ -11,6 +13,20 @@
 [68-second live trace walkthrough](https://github.com/tomiwaaluko/polaris-public/releases/download/v0.4.0/polaris-live-claude.mp4) | [v0.4.0 release notes](docs/acceptance/release-v0.4.md) | [Live results](docs/acceptance/live-results.md) | [Hosted checks](https://github.com/tomiwaaluko/polaris-public/actions/workflows/ci.yml)
 
 **In v0.4.0**, the host acknowledges otherwise silent reviews with a receipt grounded in simulated store state. Advisor now accepts an unknown family count as JSON null and requires the design to stay marked underpowered. Both changes were verified offline after the recorded run.
+
+## Run the Acceptance Atlas locally
+
+The five views replay saved synthetic evidence. The dial opens both recorded Claude runs for each of 12 tickets. The sandbox compares deterministic scripts. No API key, payment service or Python server is needed.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npx --no-install playwright install chromium
+npm test
+npm run screenshots
+```
+
+Open `dist/index.html` or serve `dist/` as static files. The build checks the published artifacts before generating browser data. Screenshots and comparisons with the [design handoff](docs/frontend-design/) go to `atlas-qa/` and the console. To test a deployment, run `npm test -- https://polaris-acceptance-atlas.vercel.app/`. Missing-data tests always use the local build.
 
 ## Run the refund comparison
 

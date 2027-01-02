@@ -54,3 +54,16 @@ jobs:
       - run: uv run --locked --group agent pytest -q
       - run: uv run --locked python -m agentic.support.acceptance --dev
       - run: uv run --locked python -m polaris demo --offline
+
+  atlas:
+    name: Acceptance Atlas evidence and browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm test
