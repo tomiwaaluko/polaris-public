@@ -336,10 +336,15 @@ td:last-child {
     gap: 5%;
   }
 }
-@media (max-width: 740px) {
-  .plate text {
-    font-size: 18px !important;
+.procedures .inline {
+  white-space: nowrap;
+}
+@media (max-width: 840px) {
+  .plate a text {
+    font-size: 18px;
   }
+}
+@media (max-width: 740px) {
   .heading {
     padding: 37px 0 26px;
   }
