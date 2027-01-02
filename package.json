@@ -1,0 +1,13 @@
+{
+  "name": "polaris-acceptance-atlas",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/atlas-data.mjs && node scripts/atlas-build.mjs",
+    "test": "node scripts/atlas-errors.mjs && node scripts/atlas-test.mjs",
+    "screenshots": "node scripts/atlas-visual.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1",
+    "pngjs": "7.0.0"
+  }
+}

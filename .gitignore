@@ -10,3 +10,9 @@ node_modules/
 .polaris/
 *.sqlite3
 *.sqlite3-journal
+
+# Static Acceptance Atlas
+/web/data.js
+/dist/
+/atlas-qa/
+/.vercel/
